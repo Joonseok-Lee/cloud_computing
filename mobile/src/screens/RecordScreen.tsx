@@ -1,0 +1,188 @@
+/**
+ * 영상 촬영. 카메라가 화면 전체(full frame). 위에 녹화 진행 막대와 '뒤로', 아래에 '다시 찍기' · 녹화 버튼 · '완료'를
+ * 바탕 띠 없이 얹는다(글자 그림자만). 안내 문구 없음. 5초가 되면 저절로 멈춘다.
+ * 완료 = record 링크로 메타데이터 → 받은 영상의 upload 링크로 파일 바이트.
+ */
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { hasLink, type Resource } from '../api/hal';
+import { useSession } from '../api/session';
+import { Icon } from '../components/Icon';
+import { CameraPreview, useCameraReady, type CameraPreviewHandle, type Recording } from '../native/camera';
+import { readFile } from '../native/files';
+import type { ScreenProps } from '../navigation/types';
+import { CLIP_SECONDS, radius, size, space, type as t, useColors, useReducedMotion } from '../theme';
+import { errorText } from './parts';
+
+export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resource }>) {
+  const { diary } = route.params;
+  const { client } = useSession();
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const camera = useRef<CameraPreviewHandle>(null);
+  const { ready, request } = useCameraReady();
+  const [phase, setPhase] = useState<'idle' | 'recording' | 'done' | 'sending'>('idle');
+  const [take, setTake] = useState<(Recording & { recordedAt: string }) | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const progress = useRef(new Animated.Value(0)).current;
+  const canRecord = hasLink(diary, 'record');
+
+  useEffect(() => {
+    if (!ready) {
+      request();
+    }
+  }, [ready, request]);
+
+  async function start() {
+    setError(null);
+    setTake(null);
+    progress.setValue(0);
+    const recordedAt = new Date().toISOString();
+    setPhase('recording');
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: reduced ? 0 : CLIP_SECONDS * 1000,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
+    await camera.current?.startRecording(r => {
+      progress.stopAnimation();
+      progress.setValue(Math.min(1, r.durationMs / (CLIP_SECONDS * 1000)));
+      setTake({ ...r, recordedAt });
+      setPhase('done');
+    });
+  }
+
+  async function stop() {
+    await camera.current?.stopRecording();
+  }
+
+  async function finish() {
+    if (!take) {
+      return;
+    }
+    setPhase('sending');
+    try {
+      const video = await client.follow(diary, 'record', {
+        body: { durationMs: take.durationMs, recordedAt: take.recordedAt, contentType: 'video/mp4' },
+      });
+      await client.upload(video, 'upload', await readFile(take.path));
+      navigation.goBack();
+    } catch (e) {
+      setError(errorText(e));
+      setPhase('done');
+    }
+  }
+
+  const shadow = { textShadowColor: c.scrim, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 };
+
+  return (
+    <View style={[styles.root, { backgroundColor: c.camera }]}>
+      <StatusBar barStyle="light-content" />
+      <CameraPreview ref={camera} style={StyleSheet.absoluteFill} active={ready} />
+      <View style={[styles.top, { paddingTop: Math.max(insets.top, space[4]) + space[2] }]}>
+        <View style={[styles.track, { backgroundColor: c.onScrimTrack }]}>
+          <Animated.View style={[styles.fill, { backgroundColor: c.onScrim, transform: [{ scaleX: progress }] }]} />
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="촬영 그만두기"
+          onPress={navigation.goBack}
+          style={styles.back}
+        >
+          <Icon name="chevron-left" color={c.onScrim} />
+        </Pressable>
+      </View>
+      {error ? (
+        <Text style={[t.label, styles.error, shadow, { color: c.onScrim }]}>{error}</Text>
+      ) : null}
+      <View style={[styles.bottom, { bottom: Math.max(insets.bottom, space[4]) }]}>
+        <View style={styles.side}>
+          {take && phase !== 'sending' ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="다시 찍기" onPress={start} style={styles.textBtn}>
+              <Text style={[t.label, shadow, { color: c.onScrim }]}>다시 찍기</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {canRecord ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={phase === 'recording' ? '녹화 멈추기' : '녹화 시작'}
+            disabled={phase === 'sending'}
+            onPress={phase === 'recording' ? stop : start}
+            style={[styles.shutter, { borderColor: c.onScrim }]}
+          >
+            <View
+              style={[
+                phase === 'recording' ? styles.stopMark : styles.recMark,
+                { backgroundColor: c.clay },
+              ]}
+            />
+          </Pressable>
+        ) : (
+          <View style={styles.shutterSpace} />
+        )}
+        <View style={[styles.side, styles.end]}>
+          {take ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="완료"
+              accessibilityState={{ busy: phase === 'sending' }}
+              disabled={phase === 'sending'}
+              onPress={finish}
+              style={[styles.done, { backgroundColor: c.leaf }]}
+            >
+              <Text style={[t.label, { color: c.onLeaf }]}>완료</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  top: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: space[4], gap: space[1] },
+  track: { height: 3, borderRadius: radius.full, overflow: 'hidden' },
+  fill: { height: 3, width: '100%', transformOrigin: 'left' },
+  back: {
+    width: size.touchIos,
+    height: size.touchIos,
+    marginLeft: -10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  error: { position: 'absolute', top: '50%', left: space[5], right: space[5], textAlign: 'center' },
+  bottom: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space[5],
+  },
+  side: { flex: 1, alignItems: 'flex-start' },
+  end: { alignItems: 'flex-end' },
+  textBtn: { minHeight: size.touchIos, paddingHorizontal: space[2], justifyContent: 'center' },
+  shutter: {
+    width: 76,
+    height: 76,
+    borderWidth: 4,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shutterSpace: { width: 76, height: 76 },
+  recMark: { width: 56, height: 56, borderRadius: radius.full },
+  stopMark: { width: 28, height: 28, borderRadius: radius.sm },
+  done: {
+    minHeight: size.touchIos,
+    paddingHorizontal: space[4],
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

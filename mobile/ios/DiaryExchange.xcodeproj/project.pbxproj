@@ -12,6 +12,10 @@
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		C2EA5339D5087C4689F5AA4C /* Pretendard-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */; };
+		73E8768122C4808EEEE45FC2 /* Pretendard-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */; };
+		8F3622F39273395C8611FE4C /* Pretendard-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = A1FA5AC9C28A347CB3C46A29 /* Pretendard-SemiBold.otf */; };
+		987691E7A2556F3D9A76EA29 /* Pretendard-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 7A96332EF9806ABB5312C646 /* Pretendard-Bold.otf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -26,6 +30,10 @@
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = DiaryExchange/SceneDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = DiaryExchange/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-Regular.otf; path = ../assets/app/fonts/Pretendard-Regular.otf; sourceTree = "<group>"; };
+		E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-Medium.otf; path = ../assets/app/fonts/Pretendard-Medium.otf; sourceTree = "<group>"; };
+		A1FA5AC9C28A347CB3C46A29 /* Pretendard-SemiBold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-SemiBold.otf; path = ../assets/app/fonts/Pretendard-SemiBold.otf; sourceTree = "<group>"; };
+		7A96332EF9806ABB5312C646 /* Pretendard-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-Bold.otf; path = ../assets/app/fonts/Pretendard-Bold.otf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -43,6 +51,10 @@
 		13B07FAE1A68108700A75B9A /* DiaryExchange */ = {
 			isa = PBXGroup;
 			children = (
+				BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */,
+				E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */,
+				A1FA5AC9C28A347CB3C46A29 /* Pretendard-SemiBold.otf */,
+				7A96332EF9806ABB5312C646 /* Pretendard-Bold.otf */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
 				761780EE2CA45674006654EF /* SceneDelegate.swift */,
@@ -162,6 +174,10 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				C2EA5339D5087C4689F5AA4C /* Pretendard-Regular.otf in Resources */,
+				73E8768122C4808EEEE45FC2 /* Pretendard-Medium.otf in Resources */,
+				8F3622F39273395C8611FE4C /* Pretendard-SemiBold.otf in Resources */,
+				987691E7A2556F3D9A76EA29 /* Pretendard-Bold.otf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

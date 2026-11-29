@@ -5,3 +5,6 @@
 export const API_ORIGIN = 'https://diary.example.com';
 
 export const USE_MOCK = __DEV__;
+
+/** 목 어댑터 응답 지연 (실제 네트워크처럼 보이게). */
+export const MOCK_DELAY_MS = 150;

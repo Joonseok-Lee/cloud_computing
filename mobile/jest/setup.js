@@ -32,3 +32,7 @@ jest.mock('react-native-video', () => {
 });
 
 jest.mock('./../src/native/camera', () => require('./cameraMock'));
+
+jest.mock('react-native-safe-area-context', () =>
+  require('react-native-safe-area-context/jest/mock').default,
+);

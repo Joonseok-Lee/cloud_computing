@@ -71,7 +71,8 @@ export function Avatar({
     <View
       style={[
         styles.ring,
-        { borderColor: c.leafStrong, width: s.box + 8, height: s.box + 8, margin: -4 },
+        styles.ringOffset,
+        { borderColor: c.leafStrong, width: s.box + 8, height: s.box + 8 },
         style,
       ]}
     >
@@ -88,5 +89,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ring: { borderWidth: 2, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  ringOffset: { margin: -4 },
   gap: { borderWidth: 2, borderRadius: radius.full },
 });

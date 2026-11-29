@@ -93,10 +93,11 @@ export function DiaryPage(p: Props) {
       spellCheck={false}
       autoCorrect={false}
       maxLength={MAX_DIARY_CHARS}
+      maxFontSizeMultiplier={1}
       style={[t.diaryBody, styles.input, { color: c.ink }]}
     />
   ) : p.body ? (
-    <Text style={[t.diaryBody, { color: c.ink }]} lineBreakStrategyIOS="hangul-word">
+    <Text style={[t.diaryBody, { color: c.ink }]} lineBreakStrategyIOS="hangul-word" maxFontSizeMultiplier={1}>
       {p.body}
     </Text>
   ) : p.emptyText ? (

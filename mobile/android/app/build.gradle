@@ -73,6 +73,12 @@ def enableProguardInReleaseBuilds = false
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 android {
+    // Pretendard 글꼴은 mobile/assets/app/fonts 한 곳에 둔다 (iOS 와 같은 파일)
+    sourceSets {
+        main {
+            assets.srcDirs += ['../../assets/app']
+        }
+    }
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
