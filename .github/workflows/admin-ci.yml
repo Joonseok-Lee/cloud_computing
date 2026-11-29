@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "admin/**"
+      - "server/api-spec/**"
       - ".github/workflows/admin-ci.yml"
   workflow_call:
 
@@ -20,7 +21,7 @@ defaults:
 
 jobs:
   test:
-    name: lint · build
+    name: lint · test · build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,4 +33,5 @@ jobs:
           cache-dependency-path: admin/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build

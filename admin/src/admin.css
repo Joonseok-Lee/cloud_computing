@@ -1,0 +1,305 @@
+/* 관리자 웹 배치. 와이어프레임(Admin 보드)의 레이아웃을 옮긴 것이다.
+   색·간격·모서리·글자는 모두 디자인 시스템 토큰(var(--…))과 글자 클래스(.display, .label …)만 쓴다. */
+
+.admin-reset {
+  margin: 0;
+}
+
+.admin-muted {
+  color: var(--ink-muted);
+}
+
+.admin-error {
+  color: var(--clay-strong);
+  white-space: pre-line;
+}
+
+.admin-grow {
+  flex-grow: 1;
+}
+
+.admin-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.admin-measure {
+  max-width: 640px;
+}
+
+.admin-loading {
+  margin: 0;
+  padding: var(--space-8);
+  color: var(--ink-muted);
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+/* ---------- 틀: 왼쪽 메뉴 + 본문 ---------- */
+
+.admin-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.admin-nav {
+  flex: 1 1 232px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-4);
+  background: var(--surface-raised);
+  border-right: 1px solid var(--line);
+}
+
+.admin-nav__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-ios);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.admin-nav__item:hover {
+  background: var(--surface);
+}
+
+.admin-nav__item[aria-current='page'] {
+  background: var(--leaf-soft);
+  color: var(--ink);
+}
+
+.admin-nav__me {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.admin-main {
+  flex: 999 1 560px;
+  min-width: 0;
+  padding: var(--space-8) var(--space-8) var(--space-12);
+}
+
+.admin-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ---------- 머리 ---------- */
+
+.admin-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-header--split {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.admin-header--person {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.admin-header__title {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-crumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+}
+
+.admin-crumbs__link {
+  color: var(--leaf-strong);
+}
+
+/* 링크로 그리는 버튼 (다른 화면으로 가는 행동) */
+.admin-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-android);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--clay);
+  color: var(--on-clay);
+  text-decoration: none;
+}
+
+.admin-action--secondary {
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+/* ---------- 사용자 목록 ---------- */
+
+.admin-user-link {
+  min-height: var(--touch-ios);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.admin-user-link:hover {
+  color: var(--leaf-strong);
+}
+
+.admin-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.admin-pager__buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* ---------- 두 단 ---------- */
+
+.admin-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.admin-columns--loose {
+  gap: var(--space-8);
+}
+
+.admin-col-wide {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.admin-col-narrow {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.admin-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-section--start {
+  align-items: flex-start;
+}
+
+.admin-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* ---------- 바로 보내기 ---------- */
+
+.admin-note {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--clay-soft);
+  color: var(--clay-strong);
+}
+
+.admin-send {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.admin-select {
+  appearance: auto;
+  cursor: pointer;
+}
+
+.admin-sender {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- 로그인 ---------- */
+
+.admin-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+
+.admin-login__card {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-8) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-paper);
+}
+
+.admin-login__card .admin-brand {
+  padding: 0;
+}

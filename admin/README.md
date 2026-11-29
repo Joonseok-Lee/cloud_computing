@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# 관리자 웹
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Vite + React + TypeScript. 배포에서는 Caddy 가 `https://<도메인>/admin/` 에 정적으로 서빙한다 (`deploy/web.Dockerfile`).
 
-Currently, two official plugins are available:
+## 명령
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm run dev      # 목 어댑터로 띄운다 — 서버 없이 server/api-spec/examples/*.json 으로 동작
+npm run dev:api  # 실제 서버. /api 를 localhost:3000 (server 의 npm run start:dev) 으로 넘긴다
+npm run lint && npm test && npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+목 어댑터 로그인: `admin@diary.test` (관리자) 또는 `ari@diary.test` (일반 사용자), 비밀번호는 아무거나.
+
+## 화면
+
+| 화면 | 들어가는 링크 | 와이어프레임 |
+| --- | --- | --- |
+| 로그인 | 진입점 `login` → 진입점 → `me` → `admin` (없으면 "관리자 계정이 아니에요") | — |
+| 사용자 | `admin` → `users` (`prev`·`next` 로 쪽 넘김) | AdminUsers |
+| 사용자 상세 | 사용자 `self` → `exchange` → `today` → `_embedded.mine` | AdminUserDetail |
+| 사용자 상세 (교환 없음) | `exchange` 링크가 없을 때 | AdminUserDetailEmpty |
+| 일기 바로 보내기 | 사용자 `send-diary` (POST `{ body }`) | AdminSend |
+| 보낼 알림 고르기 | `admin` → `notifications` → 각 종류의 `enable` · `disable` | — |
+
+## 구조
+
+- `src/hal/client.ts` — API 를 부르는 유일한 곳. 진입점 `GET /api` 에서 시작해 `_links` 만 따라간다.
+  버튼은 링크가 있을 때만 그린다 (`hasLink`). 401 이면 토큰을 지우고 로그인으로 돌아간다.
+- `src/mock/transport.ts` — 서버 대신 `server/api-spec/examples/*.json` 을 돌려주는 목. 개발(`npm run dev`)과 테스트에서 쓴다.
+  배포 빌드에는 들어가지 않는다.
+- `src/design-system/` — 디자인 시스템(`window.Ilgi`) 의 `tokens.css` · `bundle.css` · `bundle.js` · Pretendard 를 그대로 복사했다.
+  고치지 말고 디자인 시스템에서 다시 받는다. 화면은 이 컴포넌트와 토큰만 쓴다 (`src/admin.css` 는 배치만).
