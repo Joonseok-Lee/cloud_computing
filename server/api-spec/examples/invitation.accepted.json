@@ -1,0 +1,21 @@
+{
+  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "title": "일기 교환 초대장",
+  "status": "accepted",
+  "inviter": {
+    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "name": "아리"
+  },
+  "createdAt": "2026-11-29T11:33:28.965Z",
+  "respondedAt": "2026-11-28T03:00:00.000Z",
+  "_links": {
+    "self": {
+      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "title": "아리님의 일기 교환 초대장"
+    },
+    "exchange": {
+      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "title": "시작된 일기 교환"
+    }
+  }
+}

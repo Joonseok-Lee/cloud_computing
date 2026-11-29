@@ -1,0 +1,7 @@
+{
+  "message": [
+    "body: 일기는 한 장에 17줄까지예요"
+  ],
+  "error": "Bad Request",
+  "statusCode": 400
+}

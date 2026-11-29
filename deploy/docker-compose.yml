@@ -1,4 +1,4 @@
-# VM 한 대에 올라가는 전부: 앞단(Caddy + 관리자 웹), API, DB.
+# VM 한 대에 올라가는 전부: 앞단(Caddy), API, DB.
 # 값은 같은 폴더의 .env 에서 온다 — deploy.sh 가 만든다.
 name: diary
 
@@ -24,6 +24,16 @@ services:
     environment:
       PORT: "3000"
       DATABASE_URL: postgres://diary:${POSTGRES_PASSWORD}@db:5432/diary
+      JWT_SECRET: ${JWT_SECRET}
+      PUBLIC_URL: https://${DOMAIN}
+      # 사용자는 카카오로만 로그인
+      KAKAO_APP_ID: ${KAKAO_APP_ID:-}
+      KAKAO_ADMIN_KEY: ${KAKAO_ADMIN_KEY:-}
+      APP_TIMEZONE: Asia/Seoul
+      UPLOAD_DIR: /app/data/uploads
+    volumes:
+      # 일기 영상 (로컬 디스크 어댑터)
+      - uploads:/app/data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -48,3 +58,4 @@ volumes:
   caddy_data:
   caddy_config:
   db_data:
+  uploads:

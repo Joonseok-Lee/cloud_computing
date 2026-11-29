@@ -1,0 +1,2 @@
+# 로컬 PGlite 데이터와 영상 (DATABASE_URL=pglite:./data/db)
+data/

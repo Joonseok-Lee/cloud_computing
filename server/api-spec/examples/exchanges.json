@@ -1,0 +1,53 @@
+{
+  "total": 1,
+  "_links": {
+    "self": {
+      "href": "/api/exchanges",
+      "title": "내 일기 교환 목록"
+    },
+    "invitations": {
+      "href": "/api/invitations",
+      "title": "새 상대는 초대장으로"
+    }
+  },
+  "_embedded": {
+    "exchanges": [
+      {
+        "id": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+        "partner": {
+          "id": "a60043bc-c6aa-4c85-ad7f-f0d023e620ab",
+          "name": "보미"
+        },
+        "createdAt": "2026-11-29T11:33:28.981Z",
+        "lastDiaryAt": "2026-11-29T11:33:29.039Z",
+        "today": {
+          "date": "2026-11-28",
+          "mineSent": true,
+          "partnerSent": true
+        },
+        "status": "completed",
+        "statusLabel": "교환 완료",
+        "_links": {
+          "self": {
+            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+            "title": "보미님과의 일기 교환"
+          },
+          "today": {
+            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+            "title": "오늘 두 사람의 일기"
+          },
+          "day": {
+            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/{date}",
+            "title": "그 날 두 사람의 일기 (date=YYYY-MM-DD)",
+            "templated": true
+          },
+          "calendar": {
+            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/calendar{?month}",
+            "title": "이 교환의 달력 (month=YYYY-MM, 없으면 이번 달)",
+            "templated": true
+          }
+        }
+      }
+    ]
+  }
+}

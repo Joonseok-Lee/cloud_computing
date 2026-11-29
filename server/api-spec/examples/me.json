@@ -1,0 +1,43 @@
+{
+  "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+  "email": null,
+  "name": "아리",
+  "role": "user",
+  "createdAt": "2026-11-29T11:33:28.942Z",
+  "_links": {
+    "self": {
+      "href": "/api/me",
+      "title": "내 정보"
+    },
+    "root": {
+      "href": "/api",
+      "title": "진입점"
+    },
+    "exchanges": {
+      "href": "/api/exchanges",
+      "title": "교환 탭"
+    },
+    "calendar": {
+      "href": "/api/calendar{?month}",
+      "title": "달력 탭 (month=YYYY-MM, 없으면 이번 달)",
+      "templated": true
+    },
+    "invitations": {
+      "href": "/api/invitations",
+      "title": "초대장"
+    },
+    "settings": {
+      "href": "/api/settings",
+      "title": "설정 탭"
+    },
+    "notifications": {
+      "href": "/api/notifications",
+      "title": "알림"
+    },
+    "logout": {
+      "href": "/api/auth/logout",
+      "method": "POST",
+      "title": "로그아웃 (모든 기기의 토큰을 끊는다)"
+    }
+  }
+}

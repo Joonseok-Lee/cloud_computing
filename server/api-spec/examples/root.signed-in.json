@@ -1,0 +1,35 @@
+{
+  "name": "일기 교환 API",
+  "signedIn": true,
+  "_links": {
+    "self": {
+      "href": "/api",
+      "title": "진입점"
+    },
+    "me": {
+      "href": "/api/me",
+      "title": "내 정보"
+    },
+    "exchanges": {
+      "href": "/api/exchanges",
+      "title": "교환 탭: 상대별 일기 교환 목록"
+    },
+    "calendar": {
+      "href": "/api/calendar{?month}",
+      "title": "달력 탭 (month=YYYY-MM, 없으면 이번 달)",
+      "templated": true
+    },
+    "invitations": {
+      "href": "/api/invitations",
+      "title": "일기 교환 초대장"
+    },
+    "settings": {
+      "href": "/api/settings",
+      "title": "설정 탭"
+    },
+    "notifications": {
+      "href": "/api/notifications",
+      "title": "알림"
+    }
+  }
+}

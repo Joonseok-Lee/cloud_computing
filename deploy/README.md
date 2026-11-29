@@ -7,8 +7,8 @@ VM 한 대에 전부 올라간다. 모바일 앱은 VM 에 올라가지 않는�
                     │
              ┌──────┴──────┐
              │  web (Caddy) │  HTTPS 인증서 자동 발급·갱신
-             │  /admin/  → 관리자 웹 정적 파일
              │  /api/*   → server:3000
+             │  그 밖    → 응답 없이 끊음
              └──────┬──────┘
              ┌──────┴──────┐      ┌────────────┐
              │ server (Nest)│ ───▶ │ db (Postgres)│  볼륨 db_data
@@ -20,8 +20,8 @@ VM 한 대에 전부 올라간다. 모바일 앱은 VM 에 올라가지 않는�
 | `bootstrap.sh` | 매 배포 때 먼저 돈다. Docker·Compose 가 없으면 Docker 공식 저장소에서 설치하고, 서비스를 켜고, 접속 사용자를 docker 그룹에 넣는다. ufw 가 켜져 있으면 22·80·443 을 연다. 메모리가 2GB 보다 작으면 스왑 2GB 를 만든다. 몇 번 돌려도 결과가 같다. |
 | `deploy.sh` | `.env` 를 만들고 고친다. DB 비밀번호는 처음 한 번만 만든다. GHCR 에서 이번 커밋 이미지를 받아 띄우고, API 가 살아날 때까지 기다린다. |
 | `docker-compose.yml` | web · server · db 세 컨테이너 |
-| `Caddyfile` | `DOMAIN` 으로 Let's Encrypt 인증서를 받고 `/admin`, `/api` 를 나눈다 |
-| `web.Dockerfile` | 관리자 웹 빌드와 Caddy 를 한 이미지로 |
+| `Caddyfile` | `DOMAIN` 으로 Let's Encrypt 인증서를 받고 `/api` 만 서버로 넘긴다. 없는 경로는 응답하지 않는다 |
+| `web.Dockerfile` | 정적 파일 빌드와 Caddy 를 한 이미지로 |
 
 ## 처음 한 번만 할 일
 
@@ -45,17 +45,19 @@ VM 에 SSH 로 들어갈 일은 없다. 클라우드 콘솔과 GitHub 설정만 
    | Secret | `VM_USER` | `ubuntu` (AWS·GCP Ubuntu 기본), `azureuser` 등 |
    | Secret | `VM_SSH_KEY` | `~/.ssh/diary-deploy` 개인 키 파일 내용 전체 |
    | Secret | `VM_SSH_PORT` | (선택) 22 가 아니면 |
-   | Secret | `VM_KNOWN_HOSTS` | (선택) `ssh-keyscan <IP>` 결과. 없으면 첫 접속 때 받아 둔다 |
+   | Secret | `VM_KNOWN_HOSTS` | **필수.** `ssh-keyscan -p <포트> <IP>` 결과. VM 콘솔에서 본 호스트 키 지문과 같은지 확인한 뒤 넣는다. 없으면 배포가 멈춘다(가짜 서버로 비밀값이 새지 않게) |
    | Variable | `DOMAIN` | (선택) 산 도메인. A 레코드를 VM IP로 먼저 연결한다 |
    | Variable | `IMAGE_PLATFORMS` | (선택) ARM VM(Oracle Ampere, AWS Graviton)이면 `linux/arm64` |
+   | Secret | `KAKAO_ADMIN_KEY` | 카카오 앱의 Admin 키. 카카오 '연결 끊기' 콜백을 확인한다. 콜백 URL `https://<DOMAIN>/api/auth/kakao/unlink` 을 카카오 디벨로퍼스에 등록 |
+   | Variable | `KAKAO_APP_ID` | 카카오 디벨로퍼스 → 내 애플리케이션 → 앱 ID(숫자). 사용자 로그인(카카오)에 필요 |
 
    `DOMAIN` 이 없으면 `<IP 점을 대시로>.sslip.io` 를 쓴다. 예를 들어 `203.0.113.10` 은 `https://203-0-113-10.sslip.io` 가 된다. 이 이름도 Let's Encrypt 정식 인증서를 받는다.
 
-이제 `main` 에 `server/`, `admin/`, `deploy/` 가 바뀌어 들어가면 자동으로 배포된다. 손으로 돌리려면 Actions → deploy → Run workflow 를 누른다.
+이제 `main` 에 서버·웹·배포 파일이 바뀌어 들어가면 자동으로 배포된다. 손으로 돌리려면 Actions → deploy → Run workflow 를 누른다.
 
 ## 배포가 하는 일 (`.github/workflows/deploy.yml`)
 
-1. 서버 테스트(lint·unit·e2e·build)와 관리자 웹 빌드를 돌린다.
+1. 서버 테스트(lint·unit·e2e·build)와 웹 빌드를 돌린다.
 2. `diary-server`, `diary-web` 이미지를 `ghcr.io/<owner>/…:sha-<7자리>` 와 `:latest` 로 푸시한다.
 3. SSH로 `~/diary/` 에 배포 파일을 보낸 뒤 `bootstrap.sh`, 이어서 `deploy.sh` 를 돌린다.
    - GHCR 토큰은 표준 입력으로만 넘기고, 받은 뒤 바로 로그아웃한다.
