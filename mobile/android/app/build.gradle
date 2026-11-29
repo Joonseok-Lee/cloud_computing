@@ -85,7 +85,7 @@ android {
 
     namespace "com.diaryexchange"
     defaultConfig {
-        applicationId "com.diaryexchange"
+        applicationId "kr.ilgigyohwan.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

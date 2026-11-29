@@ -27,7 +27,7 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 | `KAKAO_APP_KEY` | 카카오 디벨로퍼스의 **네이티브 앱 키** | Android: `./gradlew … -PKAKAO_APP_KEY=…` 또는 환경 변수. iOS: Xcode 빌드 설정 `KAKAO_APP_KEY` (예: `xcodebuild … KAKAO_APP_KEY=…`) |
 | `API_HOST` | 초대 링크를 앱으로 여는 호스트. `src/config.ts` 의 `API_ORIGIN` 과 같아야 한다 | Android `-PAPI_HOST=…`, iOS 빌드 설정 `API_HOST` (기본 `diary.example.com`) |
 
-배포하지 않고 유료 개발자 계정으로 실기기에 바로 빌드해 쓴다 (`npm run ios -- --device`, `npm run android -- --device`). 카카오 로그인이 되려면 `KAKAO_APP_KEY` 를 넣고, 카카오 디벨로퍼스 앱에 iOS 번들 ID · Android 패키지명·키 해시를 등록한다.
+앱 ID 는 iOS 번들 ID · Android applicationId 모두 `kr.ilgigyohwan.app` 이다 (카카오 디벨로퍼스에도 이 값으로 등록). 배포하지 않고 유료 개발자 계정으로 실기기에 바로 빌드해 쓴다 (`npm run ios -- --device`, `npm run android -- --device`). 카카오 로그인이 되려면 `KAKAO_APP_KEY` 를 넣고, 카카오 디벨로퍼스 앱에 iOS 번들 ID · Android 패키지명·키 해시를 등록한다.
 
 초대 링크를 앱으로 바로 열려면(유니버설 링크·앱 링크) 서버(그 호스트)에 `/.well-known/apple-app-site-association` 과 `/.well-known/assetlinks.json` 이 있어야 한다. iOS 는 Associated Domains(`applinks:$(API_HOST)`, `ios/DiaryExchange/DiaryExchange.entitlements`)가 기본으로 켜져 있어 유료 계정의 프로비저닝이 필요하다. 앱은 `API_ORIGIN` 의 `/api/invitations/…` 링크만 받고, 토큰은 `API_ORIGIN` 으로 가는 요청에만 붙인다.
 
