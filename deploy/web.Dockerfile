@@ -3,7 +3,7 @@
 # 빌드 컨텍스트는 저장소 루트다: docker build -f deploy/web.Dockerfile .
 
 # 정적 파일이라 빌드는 러너 아키텍처에서 (ARM 이미지도 QEMU 없이 빠르게)
-FROM --platform=$BUILDPLATFORM node:22-alpine AS admin
+FROM --platform=$BUILDPLATFORM node:26-alpine AS admin
 WORKDIR /app
 COPY admin/package*.json ./
 RUN npm ci
