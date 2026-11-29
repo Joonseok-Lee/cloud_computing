@@ -8,7 +8,7 @@ import { useResource } from './useResource'
 
 export function Notifications() {
   const { client, admin, errorText } = useSession()
-  const { state, setState } = useResource(admin, () => client.follow(admin, 'notifications'))
+  const { state, setState, reload } = useResource(admin, () => client.follow(admin, 'notifications'))
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState('')
 
@@ -40,7 +40,7 @@ export function Notifications() {
         끈 알림은 누구에게도 쌓이지 않아요. 켜 둔 알림도 받는 사람이 설정에서 끄면 그 사람에게는 쌓이지 않아요.
       </p>
 
-      <Status state={state} />
+      <Status state={state} onRetry={reload} />
 
       {list ? (
         <div className="ig-group admin-measure">

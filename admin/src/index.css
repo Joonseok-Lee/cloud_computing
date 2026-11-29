@@ -17,6 +17,8 @@ a {
 }
 
 :focus-visible {
-  outline: none;
+  /* 투명 outline 은 강제 색상 모드(Windows 고대비)에서 보이는 테두리가 된다 */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
 }

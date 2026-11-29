@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { embedded, hasLink } from '../hal/client'
 import type { HalClient, Resource } from '../hal/client'
 import { Button, DiaryPage, EmptyState } from '../design-system'
@@ -22,14 +22,13 @@ async function recipients(client: HalClient, admin: Resource): Promise<Resource[
 export function Send({ initialUser }: { initialUser?: Resource }) {
   const { client, admin, me, navigate, errorText } = useSession()
   const selectId = useId()
-  const { state } = useResource(initialUser ?? admin, async () => {
+  const { state, reload } = useResource(initialUser ?? admin, async () => {
     const list = await recipients(client, admin)
-    // 상세·목록에서 넘어온 사람이 아직 보낼 수 있으면 맨 앞에
-    if (initialUser && hasLink(initialUser, 'send-diary')) {
-      const href = initialUser._links.self?.href
-      return [initialUser, ...list.filter((u) => u._links.self?.href !== href)]
-    }
-    return list
+    // 상세·목록에서 넘어온 사람이 지금도 보낼 수 있으면(새 목록에 있으면) 맨 앞에.
+    // 넘어온 자원은 오래됐을 수 있으니 새 목록의 것을 쓴다
+    const href = initialUser?._links.self?.href
+    const fresh = list.find((u) => u._links.self?.href === href)
+    return fresh ? [fresh, ...list.filter((u) => u !== fresh)] : list
   })
 
   const users = state.status === 'ok' ? state.data : []
@@ -38,15 +37,24 @@ export function Send({ initialUser }: { initialUser?: Resource }) {
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  // 토큰 지우기 등으로 화면이 내려간 뒤 늦게 온 응답이 화면을 옮기지 않게
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   async function send() {
-    if (!recipient) return
+    if (!recipient || sending) return
     setSending(true)
     setError('')
     try {
       await client.follow(recipient, 'send-diary', { body: { body } })
-      navigate({ name: 'user', user: recipient })
+      if (mounted.current) navigate({ name: 'user', user: recipient })
     } catch (e) {
+      if (!mounted.current) return
       setError(errorText(e))
       setSending(false)
     }
@@ -67,7 +75,7 @@ export function Send({ initialUser }: { initialUser?: Resource }) {
         </p>
       </div>
 
-      <Status state={state} />
+      <Status state={state} onRetry={reload} />
 
       {state.status === 'ok' && users.length === 0 ? (
         <div className="ig-group">

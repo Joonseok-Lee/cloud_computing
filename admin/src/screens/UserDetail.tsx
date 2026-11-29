@@ -17,7 +17,7 @@ interface Detail {
 
 export function UserDetail({ user: from }: { user: Resource }) {
   const { client, me, navigate } = useSession()
-  const { state } = useResource<Detail>(from, async () => {
+  const { state, reload } = useResource<Detail>(from, async () => {
     const user = await client.follow(from, 'self')
     if (!hasLink(user, 'exchange')) return { user }
     const exchange = await client.follow(user, 'exchange')
@@ -36,7 +36,7 @@ export function UserDetail({ user: from }: { user: Resource }) {
           사용자
         </NavLink>
         <span aria-hidden="true">/</span>
-        <span>{name}</span>
+        <span aria-current="page">{name}</span>
       </nav>
 
       <header className="admin-header admin-header--person">
@@ -62,7 +62,7 @@ export function UserDetail({ user: from }: { user: Resource }) {
         ) : null}
       </header>
 
-      <Status state={state} />
+      <Status state={state} onRetry={reload} />
 
       {detail ? <DetailBody detail={detail} adminName={String(me.name)} /> : null}
     </>
@@ -73,6 +73,8 @@ function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }
   const { navigate } = useSession()
   const { user, exchange, today } = detail
   const mine = today ? embeddedOne(today, 'my-diary') : undefined
+  // 상대(이 사용자)가 그 날 보냈을 때만 들어 있다
+  const reply = today ? embeddedOne(today, 'partner-diary') : undefined
   const canSend = hasLink(user, 'send-diary')
 
   if (!exchange) {
@@ -119,28 +121,36 @@ function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }
           />
         </div>
       </section>
-      <section className="admin-section admin-col-narrow admin-section--start">
+      <div className="admin-col-narrow admin-stack">
+        {reply && today ? (
+          <DiarySection title={`${formatDay(String(today.date))} ${partner.name} 님이 보낸 일기`} diary={reply} author={partner.name} />
+        ) : null}
         {mine && today ? (
-          <>
-            <h2 className="title admin-reset">
-              {formatDay(String(today.date))} {adminName} 님이 보낸 일기
-            </h2>
-            <DiaryPage
-              date={formatDay(String(mine.date))}
-              author={adminName}
-              body={String(mine.body)}
-              footer={`${formatTime(String(mine.createdAt))}에 보냄`}
-            />
-          </>
-        ) : (
-          <>
+          <DiarySection title={`${formatDay(String(today.date))} ${adminName} 님이 보낸 일기`} diary={mine} author={adminName} />
+        ) : null}
+        {!mine && !reply ? (
+          <section className="admin-section">
             <h2 className="title admin-reset">최근 일기</h2>
             <div className="ig-group">
               <EmptyState compact title="아직 오늘의 일기가 없어요" />
             </div>
-          </>
-        )}
-      </section>
+          </section>
+        ) : null}
+      </div>
     </div>
+  )
+}
+
+function DiarySection({ title, diary, author }: { title: string; diary: Resource; author: string }) {
+  return (
+    <section className="admin-section admin-section--start">
+      <h2 className="title admin-reset">{title}</h2>
+      <DiaryPage
+        date={formatDay(String(diary.date))}
+        author={author}
+        body={String(diary.body)}
+        footer={`${formatTime(String(diary.createdAt))}에 보냄`}
+      />
+    </section>
   )
 }

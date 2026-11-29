@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HalError, hasLink } from './hal/client'
 import type { HalClient, Resource } from './hal/client'
+import { Badge, Button } from './design-system'
 import { TokenEntry } from './screens/TokenEntry'
 import { Shell } from './screens/Shell'
 import { SessionContext } from './session'
@@ -8,6 +9,8 @@ import type { Session, View } from './session'
 
 type State =
   | { phase: 'loading' }
+  /** 저장한 토큰은 있는데 서버에 닿지 않음 — 토큰은 그대로 두고 다시 시도 */
+  | { phase: 'unavailable'; message: string }
   | { phase: 'signed-out'; message?: string }
   | { phase: 'ready'; me: Resource; admin: Resource }
 
@@ -54,7 +57,11 @@ export default function App({ client }: { client: HalClient }) {
 
   useEffect(() => {
     if (state.phase !== 'loading') return
-    enter(client).then(finishEntering, (error: unknown) => signOut(messageOf(error)))
+    enter(client).then(finishEntering, (error: unknown) => {
+      // 401 이면 클라이언트가 이미 토큰을 지웠다. 그 밖의 오류(재배포 중, 네트워크)는 토큰을 지우지 않는다
+      if (error instanceof HalError && error.status === 401) signOut(BAD_TOKEN)
+      else setState({ phase: 'unavailable', message: messageOf(error) })
+    })
   }, [client, state.phase, finishEntering, signOut])
 
   const session = useMemo<Session | null>(() => {
@@ -81,6 +88,28 @@ export default function App({ client }: { client: HalClient }) {
       <p className="admin-loading caption" role="status">
         불러오는 중
       </p>
+    )
+  }
+
+  if (state.phase === 'unavailable') {
+    return (
+      <main className="admin-login">
+        <div className="admin-login__card">
+          <div className="admin-brand">
+            <span className="diary-title">일기 교환</span>
+            <Badge tone="clay">관리자</Badge>
+          </div>
+          <p className="admin-error body admin-reset" role="alert">
+            {state.message}
+          </p>
+          <Button block onClick={() => setState({ phase: 'loading' })}>
+            다시 시도
+          </Button>
+          <Button variant="quiet" size="sm" onClick={() => signOut()}>
+            토큰 지우기
+          </Button>
+        </div>
+      </main>
     )
   }
 

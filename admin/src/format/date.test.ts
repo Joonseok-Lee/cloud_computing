@@ -17,4 +17,10 @@ describe('날짜 문구 (서울 기준)', () => {
   it('오늘은 서울 날짜 YYYY-MM-DD', () => {
     expect(todayInSeoul(new Date('2026-11-28T16:00:00Z'))).toBe('2026-11-29')
   })
+
+  it('날짜가 없거나 잘못되면 빈 문자열 (화면이 깨지지 않게)', () => {
+    expect(formatDay('nope')).toBe('')
+    expect(formatTime('')).toBe('')
+    expect(formatJoined('undefined')).toBe('')
+  })
 })

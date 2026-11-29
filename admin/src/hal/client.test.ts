@@ -79,6 +79,20 @@ describe('createHalClient', () => {
     expect(calls[0].headers.Authorization).toBe('Bearer admin-token')
   })
 
+  it('다른 출처를 가리키는 링크에는 토큰을 붙이지 않는다', async () => {
+    const away = 'https://elsewhere.example/api/x'
+    const { transport, calls } = fakeTransport({ [`GET ${away}`]: { status: 200, body: root } })
+    const client = createHalClient({ transport, tokens: memoryTokenStore('secret') })
+    await client.request({ href: away })
+    expect(calls[0].headers.Authorization).toBeUndefined()
+  })
+
+  it('JSON 이 아닌 오류 본문은 그대로 보여 주지 않는다', async () => {
+    const { transport } = fakeTransport({ 'GET /api': { status: 502, body: null } })
+    const err = await createHalClient({ transport, tokens: memoryTokenStore() }).root().catch((e: unknown) => e)
+    expect((err as HalError).messages).toEqual(['서버가 잠시 답하지 않아요 (502)'])
+  })
+
   it('없는 rel 을 따라가면 HalError(0) — 주소를 만들어 내지 않는다', async () => {
     const { transport } = fakeTransport({})
     const client = createHalClient({ transport, tokens: memoryTokenStore() })

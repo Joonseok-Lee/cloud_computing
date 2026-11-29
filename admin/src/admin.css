@@ -24,6 +24,10 @@
   gap: var(--space-2);
 }
 
+.admin-wrap {
+  flex-wrap: wrap;
+}
+
 .admin-measure {
   max-width: 640px;
 }
@@ -219,6 +223,12 @@
 .admin-col-narrow {
   flex: 1 1 360px;
   min-width: 0;
+}
+
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
 }
 
 .admin-section {

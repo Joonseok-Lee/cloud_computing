@@ -12,7 +12,7 @@ export function Users() {
   const { client, admin, navigate } = useSession()
   // 지금 보고 있는 쪽. 처음엔 admin → users, 넘길 때는 prev·next 링크
   const [page, setPage] = useState<{ from: Resource; rel: string }>({ from: admin, rel: 'users' })
-  const { state } = useResource(page, () => client.follow(page.from, page.rel))
+  const { state, reload } = useResource(page, () => client.follow(page.from, page.rel))
 
   const list = state.status === 'ok' ? state.data : null
   const users = list ? embedded(list, 'users') : []
@@ -29,7 +29,7 @@ export function Users() {
         </NavLink>
       </header>
 
-      <Status state={state} />
+      <Status state={state} onRetry={reload} />
 
       {list ? (
         <>

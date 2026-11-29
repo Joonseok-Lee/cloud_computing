@@ -2,15 +2,23 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
-import { createHalClient, memoryTokenStore } from './hal/client'
+import { createHalClient, embedded, memoryTokenStore } from './hal/client'
+import type { HalRequest, Transport } from './hal/client'
 import { createMockTransport, MOCK_ADMIN_TOKEN, MOCK_USER_TOKEN } from './mock/transport'
 
-function setup(initialToken: string | null = null) {
+function setup(initialToken: string | null = null, transport: Transport = createMockTransport()) {
   const tokens = memoryTokenStore(initialToken)
-  const client = createHalClient({ transport: createMockTransport(), tokens })
+  const client = createHalClient({ transport, tokens })
   const user = userEvent.setup()
   render(<App client={client} />)
-  return { user, tokens }
+  return { user, tokens, transport }
+}
+
+/** 조건에 맞는 요청을 한 번(또는 계속) 다른 응답으로 바꾸는 목. */
+function flaky(fail: (req: HalRequest) => { status: number; body: unknown } | null) {
+  const mock = createMockTransport()
+  const transport: Transport = async (req) => fail(req) ?? mock(req)
+  return transport
 }
 
 /** 관리자는 로그인하지 않는다 — 서버의 ADMIN_TOKEN 을 넣어 둔다. */
@@ -69,6 +77,51 @@ describe('관리자 토큰', () => {
     await user.click(await screen.findByRole('button', { name: '토큰 지우기' }))
     expect(await screen.findByLabelText('관리자 토큰')).toBeInTheDocument()
     expect(tokens.get()).toBeNull()
+  })
+})
+
+describe('오류', () => {
+  it('시작할 때 서버에 닿지 않으면 토큰을 지우지 않고 다시 시도할 수 있다', async () => {
+    let down = true
+    const { user, tokens } = setup(
+      MOCK_ADMIN_TOKEN,
+      flaky((req) => (down && req.href === '/api' ? { status: 502, body: null } : null)),
+    )
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(tokens.get()).toBe(MOCK_ADMIN_TOKEN)
+
+    down = false
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(await usersTable()).toBeInTheDocument()
+  })
+
+  it('쓰는 중에 토큰이 막히면(401) 토큰을 지우고 토큰 화면으로 돌아간다', async () => {
+    let revoked = false
+    const { user, tokens } = setup(
+      MOCK_ADMIN_TOKEN,
+      flaky(() => (revoked ? { status: 401, body: { statusCode: 401, message: 'Unauthorized' } } : null)),
+    )
+    await usersTable()
+    revoked = true
+    await user.click(within(menu()).getByRole('link', { name: '보낼 알림 고르기' }))
+    expect(await screen.findByText('토큰이 맞지 않아요')).toBeInTheDocument()
+    expect(screen.getByLabelText('관리자 토큰')).toBeInTheDocument()
+    expect(tokens.get()).toBeNull()
+  })
+
+  it('목록을 못 불러오면 오류와 다시 시도 버튼을 보여 준다', async () => {
+    let fails = 1
+    const { user } = setup(
+      MOCK_ADMIN_TOKEN,
+      flaky((req) =>
+        req.href.startsWith('/api/admin/users') && fails-- > 0
+          ? { status: 500, body: { statusCode: 500, message: '잠시 문제가 있어요', error: 'Internal Server Error' } }
+          : null,
+      ),
+    )
+    expect(await screen.findByText('잠시 문제가 있어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(await usersTable()).toBeInTheDocument()
   })
 })
 
@@ -158,6 +211,48 @@ describe('일기 바로 보내기', () => {
     await user.paste(Array(18).fill('줄').join('\n'))
     await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
     expect(await screen.findByText('body: 일기는 한 장에 17줄까지예요')).toBeInTheDocument()
+  })
+})
+
+describe('사용자 상세 — 답장', () => {
+  it('사용자가 오늘 답장했으면(partner-diary) 그 일기도 보인다', async () => {
+    const mock = createMockTransport()
+    const transport: Transport = async (req) => {
+      const res = await mock(req)
+      const body = res.body as Record<string, unknown> | null
+      if (req.href.includes('/days/') && body?._embedded) {
+        const mine = (body._embedded as Record<string, Record<string, unknown>>)['my-diary']
+        const reply = { ...mine, id: 'reply', body: '보미가 쓴 답장이에요.', isMine: false, author: { id: 'b', name: '보미' } }
+        return { ...res, body: { ...body, partnerSent: true, _embedded: { ...body._embedded, 'partner-diary': reply } } }
+      }
+      return res
+    }
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' }))
+    await user.type(await screen.findByLabelText('일기 본문'), '운영자 일기')
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+
+    expect(await screen.findByText('보미가 쓴 답장이에요.')).toBeInTheDocument()
+    expect(screen.getByText('운영자 일기')).toBeInTheDocument()
+  })
+})
+
+describe('받는 사람이 그사이 바뀌었을 때', () => {
+  it('목록에서 고른 사람이 그사이 이미 받았으면 받는 사람으로 남기지 않는다', async () => {
+    const transport = createMockTransport()
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const button = within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' })
+
+    // 다른 탭에서 먼저 보냄
+    const other = createHalClient({ transport, tokens: memoryTokenStore(MOCK_ADMIN_TOKEN) })
+    const admin = await other.follow(await other.follow(await other.root(), 'me'), 'admin')
+    const users = await other.follow(admin, 'users')
+    const bomi = embedded(users, 'users')[1]
+    await other.follow(bomi, 'send-diary', { body: { body: '먼저' } })
+
+    await user.click(button)
+    expect(await screen.findByText('오늘 일기를 보낼 수 있는 사람이 없어요')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /바로 보내기/ })).toBeNull()
   })
 })
 

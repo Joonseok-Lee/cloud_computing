@@ -21,23 +21,28 @@ const isoDayFormat = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
-function toDate(value: string): Date {
+function toDate(value: string): Date | null {
   // 'YYYY-MM-DD' 는 서울의 그 날로 읽는다
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00+09:00`) : new Date(value)
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00+09:00`) : new Date(value)
+  return value && !Number.isNaN(date.getTime()) ? date : null
 }
 
 export function formatDay(value: string): string {
-  return dayFormat.format(toDate(value))
+  const date = toDate(value)
+  return date ? dayFormat.format(date) : ''
 }
 
 export function formatTime(value: string): string {
   // 오전·오후는 직접 붙인다 (ICU 마다 'PM' 으로 나오는 곳이 있다)
-  const [hour, minute] = clockFormat.format(toDate(value)).split(':').map(Number)
+  const date = toDate(value)
+  if (!date) return ''
+  const [hour, minute] = clockFormat.format(date).split(':').map(Number)
   return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${String(minute).padStart(2, '0')}`
 }
 
 export function formatJoined(value: string): string {
-  return `${monthDayFormat.format(toDate(value))} 가입`
+  const date = toDate(value)
+  return date ? `${monthDayFormat.format(date)} 가입` : ''
 }
 
 export function todayInSeoul(now = new Date()): string {

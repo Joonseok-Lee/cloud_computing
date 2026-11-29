@@ -90,7 +90,13 @@ function messagesOf(body: unknown, status: number): string[] {
     if (Array.isArray(message)) return message.map(String)
     if (typeof message === 'string') return [message]
   }
-  return [`HTTP ${status}`]
+  return [status >= 500 ? `서버가 잠시 답하지 않아요 (${status})` : `요청이 처리되지 않았어요 (${status})`]
+}
+
+function isSameOrigin(href: string): boolean {
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(href) && !href.startsWith('//')) return true // 상대 주소
+  if (typeof location === 'undefined') return false
+  return new URL(href, location.href).origin === location.origin
 }
 
 export interface FollowOptions {
@@ -107,14 +113,15 @@ export interface HalClientOptions {
 export function createHalClient({ transport, tokens, onUnauthorized }: HalClientOptions) {
   async function request<T extends Resource>(target: Link, options: FollowOptions = {}): Promise<T> {
     const headers: Record<string, string> = { Accept: 'application/hal+json' }
+    const href = target.templated ? expand(target.href, options.params) : target.href
     const token = tokens.get()
-    if (token) headers.Authorization = `Bearer ${token}`
+    // 토큰은 같은 출처에만 붙인다 (다른 출처를 가리키는 링크로 새지 않게)
+    if (token && isSameOrigin(href)) headers.Authorization = `Bearer ${token}`
     let body: string | undefined
     if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json'
       body = JSON.stringify(options.body)
     }
-    const href = target.templated ? expand(target.href, options.params) : target.href
     const res = await transport({ method: target.method ?? 'GET', href, headers, body })
 
     if (res.status === 401) {
@@ -195,7 +202,7 @@ export const fetchTransport: Transport = async ({ method, href, headers, body })
     try {
       parsed = JSON.parse(text)
     } catch {
-      parsed = { message: text }
+      parsed = null // HTML 오류 페이지 등은 화면에 그대로 보이지 않는다
     }
   }
   return { status: res.status, body: parsed }
