@@ -73,17 +73,31 @@ def enableProguardInReleaseBuilds = false
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
 android {
+    // Pretendard 글꼴은 mobile/assets/app/fonts 한 곳에 둔다 (iOS 와 같은 파일)
+    sourceSets {
+        main {
+            assets.srcDirs += ['../../assets/app']
+        }
+    }
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.diaryexchange"
     defaultConfig {
-        applicationId "com.diaryexchange"
+        applicationId "kr.ilgigyohwan.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+
+        // KAKAO_APP_KEY: 카카오 디벨로퍼스의 네이티브 앱 키. gradle 속성(-PKAKAO_APP_KEY=…) 또는 환경 변수로 넣는다.
+        // 초대 링크 호스트는 서버 주소와 같은 곳 — mobile/app.json 의 apiOrigin 을 읽는다.
+        def kakaoAppKey = (project.findProperty('KAKAO_APP_KEY') ?: System.getenv('KAKAO_APP_KEY') ?: '').toString()
+        def appJson = new groovy.json.JsonSlurper().parse(file('../../app.json'))
+        def apiHost = new URI(appJson.apiOrigin.toString()).host
+        manifestPlaceholders += [kakaoAppKey: kakaoAppKey, apiHost: apiHost]
+        resValue 'string', 'kakao_app_key', kakaoAppKey
     }
     signingConfigs {
         debug {

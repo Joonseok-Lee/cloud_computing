@@ -1,4 +1,6 @@
 {
   "name": "DiaryExchange",
-  "displayName": "DiaryExchange"
+  "displayName": "DiaryExchange",
+  "apiOrigin": "https://diary.example.com",
+  "useMock": false
 }
