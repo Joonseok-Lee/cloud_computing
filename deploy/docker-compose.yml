@@ -1,0 +1,50 @@
+# VM 한 대에 올라가는 전부: 앞단(Caddy + 관리자 웹), API, DB.
+# 값은 같은 폴더의 .env 에서 온다 — deploy.sh 가 만든다.
+name: diary
+
+services:
+  web:
+    image: ghcr.io/${OWNER}/diary-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
+
+  server:
+    image: ghcr.io/${OWNER}/diary-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      DATABASE_URL: postgres://diary:${POSTGRES_PASSWORD}@db:5432/diary
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: diary
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: diary
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U diary -d diary"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  # 인증서가 여기 남는다 — 지우면 다시 발급받는다
+  caddy_data:
+  caddy_config:
+  db_data:

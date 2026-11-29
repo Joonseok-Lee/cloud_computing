@@ -1,0 +1,22 @@
+# DOMAIN 으로 들어오면 Caddy 가 Let's Encrypt 인증서를 스스로 받고 갱신한다.
+# 조건: DOMAIN 이 이 VM 의 공인 IP 를 가리키고, 80·443 이 열려 있을 것.
+# 도메인이 없으면 CD 가 <VM IP>.sslip.io 를 DOMAIN 으로 넣는다.
+{$DOMAIN:localhost} {
+	encode zstd gzip
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy server:3000
+	}
+
+	redir /admin /admin/ 308
+	handle /admin/* {
+		root * /srv
+		try_files {path} /admin/index.html
+		file_server
+	}
+
+	handle {
+		redir * /admin/ 302
+	}
+}

@@ -1,0 +1,8 @@
+# 저장소 루트를 빌드 컨텍스트로 쓰는 이미지(deploy/web.Dockerfile)용
+.git
+**/node_modules
+**/dist
+mobile
+server
+.env
+.env.*
