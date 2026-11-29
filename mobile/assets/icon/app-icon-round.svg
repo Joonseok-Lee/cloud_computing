@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 일기 교환 앱 아이콘: 서로 기대어 놓인 두 장의 일기. 색은 디자인 시스템 팔레트만 -->
+  <circle cx="512" cy="512" r="512" fill="#F7F0E2"/>
+  <g transform="rotate(-9 400 540)">
+    <rect x="215" y="250" width="380" height="520" rx="64" fill="#EFBE7A"/>
+  </g>
+  <g transform="rotate(8 620 500)">
+    <rect x="430" y="230" width="380" height="520" rx="64" fill="#6EAD5C"/>
+    <rect x="500" y="350" width="240" height="34" rx="17" fill="#FFFBFF"/>
+    <rect x="500" y="440" width="240" height="34" rx="17" fill="#FFFBFF"/>
+    <rect x="500" y="530" width="150" height="34" rx="17" fill="#FFFBFF"/>
+  </g>
+</svg>
