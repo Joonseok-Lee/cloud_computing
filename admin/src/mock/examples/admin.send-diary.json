@@ -1,0 +1,37 @@
+{
+  "id": "73482872-f26c-49b6-a87f-c22ac4a0f41f",
+  "date": "2026-11-28",
+  "body": "운영자가 보내는 일기입니다.",
+  "lines": 1,
+  "isMine": true,
+  "author": {
+    "id": "ab5f6bfa-a950-446f-adfd-a7e60a39da1b",
+    "name": "운영자"
+  },
+  "createdAt": "2026-11-29T11:33:28.966Z",
+  "updatedAt": "2026-11-29T11:33:28.966Z",
+  "_links": {
+    "self": {
+      "href": "/api/diaries/73482872-f26c-49b6-a87f-c22ac4a0f41f",
+      "title": "운영자님의 2026-11-28 일기"
+    },
+    "exchange": {
+      "href": "/api/exchanges/5817145d-46b2-467d-afb5-54cf167d73a9",
+      "title": "교환"
+    },
+    "day": {
+      "href": "/api/exchanges/5817145d-46b2-467d-afb5-54cf167d73a9/days/2026-11-28",
+      "title": "그 날 두 사람의 일기"
+    },
+    "edit": {
+      "href": "/api/diaries/73482872-f26c-49b6-a87f-c22ac4a0f41f",
+      "method": "PATCH",
+      "title": "오늘 일기 고치기"
+    },
+    "record": {
+      "href": "/api/diaries/73482872-f26c-49b6-a87f-c22ac4a0f41f/video",
+      "method": "POST",
+      "title": "5초 영상 붙이기"
+    }
+  }
+}

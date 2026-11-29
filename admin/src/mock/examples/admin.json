@@ -1,0 +1,16 @@
+{
+  "_links": {
+    "self": {
+      "href": "/api/admin",
+      "title": "관리자"
+    },
+    "users": {
+      "href": "/api/admin/users",
+      "title": "전체 사용자"
+    },
+    "notifications": {
+      "href": "/api/admin/notifications",
+      "title": "보낼 알림 고르기"
+    }
+  }
+}
