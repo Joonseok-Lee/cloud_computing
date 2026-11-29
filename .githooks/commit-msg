@@ -1,0 +1,17 @@
+#!/bin/sh
+# 커밋 메시지 첫 줄: <type>(#<이슈>): <내용>
+# 켜기 (처음 한 번): git config core.hooksPath .githooks
+first=$(head -n1 "$1")
+case "$first" in
+  Merge\ * | Revert\ * | fixup!* | squash!* | amend!*) exit 0 ;;
+esac
+if printf '%s' "$first" | grep -Eq '^(feat|fix|chore|docs|test|refactor|perf|ci|build|style)\(#[0-9]+\): .+'; then
+  exit 0
+fi
+cat >&2 <<MSG
+커밋 메시지 첫 줄은 '<type>(#<이슈>): <내용>' 이어야 해요.
+  예) feat(#12): 달력에 교환 도장
+  type: feat fix chore docs test refactor perf ci build style
+지금: $first
+MSG
+exit 1

@@ -1,0 +1,22 @@
+# 공통 (앱별 규칙은 각 폴더 .gitignore)
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+!mobile/android/app/debug.keystore
+
+# 편집기
+.idea/
+.vscode/*
+!.vscode/extensions.json
