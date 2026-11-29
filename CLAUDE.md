@@ -16,6 +16,7 @@ React Native 0.88 (CLI, Expo 미사용) · NestJS · Vite React 관리자 웹 ·
 4. **디자인 시스템 토큰만 쓴다.**
    - 색은 디자인 시스템 팔레트(green · sunlight · terracotta · linen)에서 온 토큰으로만 쓴다. 글꼴은 Pretendard 하나다.
    - 일기는 한 장에 17줄, 스크롤하지 않는다. 영상은 5초다.
+   - 단, 외부 서비스의 필수 디자인 규칙(카카오 로그인 버튼 가이드 등)은 이 규칙보다 앞선다. 그 컴포넌트에만 예외로 둔다.
 5. **비밀값을 커밋하지 않는다.** 배포 값은 GitHub Secrets 와 VM 의 `~/diary/.env` 에만 둔다.
 6. **API 는 `/api` 아래에 둔다** (`server/src/app.setup.ts`). 관리자 웹은 `/admin/` 아래에서 빌드한다 (`admin/vite.config.ts`).
 

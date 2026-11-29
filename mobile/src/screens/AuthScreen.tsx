@@ -1,4 +1,4 @@
-/** 온보딩 (로그인 전 진입점): 이름 "일기 교환"(Pretendard 700) 과 '카카오로 시작하기' 하나. */
+/** 온보딩 (로그인 전 진입점): 이름 "일기 교환"(Pretendard 700) 과 카카오 로그인 버튼 하나 (카카오 디자인 가이드). */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../api/session';

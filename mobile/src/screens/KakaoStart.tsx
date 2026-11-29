@@ -1,10 +1,10 @@
-/** '카카오로 시작하기'. 그 자원(진입점, 초대장)에 kakao-login 링크가 있을 때만. 처음이면 그때 가입된다. */
+/** 카카오 로그인 (가이드 버튼). 그 자원(진입점, 초대장)에 kakao-login 링크가 있을 때만. 처음이면 그때 가입된다. */
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '../api/client';
 import { hasLink, type Linked } from '../api/hal';
 import { useSession } from '../api/session';
-import { Button } from '../components/Button';
+import { KakaoLoginButton } from '../components/KakaoLoginButton';
 import { KakaoCancelled, kakaoAccessToken } from '../native/kakao';
 import { space, type as t, useColors } from '../theme';
 
@@ -57,9 +57,7 @@ export function KakaoStart({ from, onDone }: { from: Linked; onDone?: () => void
           {error}
         </Text>
       ) : null}
-      <Button block disabled={busy} onPress={start}>
-        카카오로 시작하기
-      </Button>
+      <KakaoLoginButton busy={busy} onPress={start} />
     </View>
   );
 }

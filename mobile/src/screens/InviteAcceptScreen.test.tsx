@@ -56,7 +56,7 @@ describe('받은 초대', () => {
     await r;
     expect(await screen.findByText(/아리 님이\s*일기 교환을 청했어요/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: '수락하기' })).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: '카카오로 시작하기' }));
+    await fireEvent.press(screen.getByRole('button', { name: '카카오 로그인' }));
     expect(await screen.findByRole('button', { name: '수락하기' })).toBeOnTheScreen();
   });
 

@@ -11,7 +11,7 @@ import settings from '../../../server/api-spec/examples/settings.json';
 const kakao = require('../native/kakao');
 const KAKAO = rootAnonymous._links['kakao-login'].href;
 
-describe('온보딩 (카카오로 시작하기)', () => {
+describe('온보딩 (카카오 로그인)', () => {
   beforeEach(() => kakao.kakaoAccessToken.mockReset().mockResolvedValue('kakao-sdk-token'));
 
   it('이메일·비밀번호 없이 카카오 버튼 하나, 카카오 SDK 토큰을 kakao-login 으로 보낸다', async () => {
@@ -21,7 +21,7 @@ describe('온보딩 (카카오로 시작하기)', () => {
     }, { signedOut: true, root: rootAnonymous });
     expect(screen.getByText('일기 교환')).toBeOnTheScreen();
     expect(screen.queryByLabelText('이메일')).not.toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: '카카오로 시작하기' }));
+    await fireEvent.press(screen.getByRole('button', { name: '카카오 로그인' }));
     await waitFor(() => expect(calls.at(-1)?.url).toBe('https://diary.example.com/api'));
     expect(calls[0]).toMatchObject({ method: 'POST', body: JSON.stringify({ accessToken: 'kakao-sdk-token' }) });
     expect(calls.at(-1)?.headers.Authorization).toBe(`Bearer ${token.accessToken}`);
@@ -30,7 +30,7 @@ describe('온보딩 (카카오로 시작하기)', () => {
   it('카카오 창을 닫으면(취소) 아무것도 보내지 않고 문구도 없다', async () => {
     kakao.kakaoAccessToken.mockRejectedValue(new kakao.KakaoCancelled());
     const { calls } = await renderScreen(<AuthScreen />, {}, { signedOut: true, root: rootAnonymous });
-    await fireEvent.press(screen.getByRole('button', { name: '카카오로 시작하기' }));
+    await fireEvent.press(screen.getByRole('button', { name: '카카오 로그인' }));
     expect(calls).toHaveLength(0);
     expect(screen.queryByText(/다시/)).not.toBeOnTheScreen();
   });
@@ -44,14 +44,14 @@ describe('온보딩 (카카오로 시작하기)', () => {
     await renderScreen(<AuthScreen />, {
       [`POST ${KAKAO}`]: () => ({ status, body: { statusCode: status, message: 'x' } }),
     }, { signedOut: true, root: rootAnonymous });
-    await fireEvent.press(screen.getByRole('button', { name: '카카오로 시작하기' }));
+    await fireEvent.press(screen.getByRole('button', { name: '카카오 로그인' }));
     expect(await screen.findByText(text)).toBeOnTheScreen();
   });
 
   it('진입점에 kakao-login 링크가 없으면 버튼이 없다', async () => {
     const noLogin = { ...rootAnonymous, _links: { self: rootAnonymous._links.self } };
     await renderScreen(<AuthScreen />, {}, { signedOut: true, root: noLogin });
-    expect(screen.queryByRole('button', { name: '카카오로 시작하기' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '카카오 로그인' })).not.toBeOnTheScreen();
   });
 });
 

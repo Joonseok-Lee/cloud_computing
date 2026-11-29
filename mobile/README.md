@@ -39,6 +39,8 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 
 ## 디자인
 
+**외부 서비스의 필수 디자인 규칙은 우리 디자인 시스템보다 앞선다.** 카카오 로그인 버튼([`src/components/KakaoLoginButton.tsx`](src/components/KakaoLoginButton.tsx))은 [카카오 로그인 디자인 가이드](https://developers.kakao.com/docs/ko/kakaologin/design-guide)대로 그린다: 컨테이너 `#FEE500`, 말풍선 심볼 `#000000`(공식 리소스의 경로 그대로), 레이블 `#000000` 85%, 모서리 12px, 문구 '카카오 로그인', OS 기본 서체. 팔레트 밖 색과 Pretendard 가 아닌 글꼴은 이 버튼에만 있다.
+
 일기 교환 디자인 시스템의 토큰을 [`src/theme/tokens.ts`](src/theme/tokens.ts) 로 옮겼다 (green · sunlight · terracotta · linen 팔레트, 라이트·다크). 글꼴은 Pretendard 한 벌을 [`assets/app/fonts`](assets/app/fonts) 에 번들한다 (iOS `UIAppFonts`, Android 는 `assets.srcDirs`). OFL 라이선스 파일을 함께 둔다.
 
 컴포넌트는 디자인 시스템과 같은 이름·props: `Avatar`, `Badge`, `Button`, `Switch`, `Icon`(이동 표시만), `TabBar`(떠 있는 유리 캡슐), `ExchangeRow`, `SettingsRow`, `DiaryPage`(17줄 한 장, 스크롤 없음, 335px 기준 통째로 확대·축소), `ClipPair`, `ClipViewer`, `Stamp`, `StampCalendar`, `TextField`, `EmptyState`.
@@ -47,7 +49,7 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 
 | 화면 | 파일 | 링크 |
 |---|---|---|
-| 온보딩 (카카오로 시작하기) | `AuthScreen` | 진입점 `kakao-login` |
+| 온보딩 (카카오 로그인) | `AuthScreen` | 진입점 `kakao-login` |
 | 교환 목록 (탭) | `ExchangesScreen` | `exchanges` → 줄마다 `today`, '새 교환'은 `invitations` |
 | 일기 상세 (일기 · 영상) | `DiaryScreen` | `today` / `day` → '내 일기 쓰기'는 `write`, 촬영 칩은 내 일기의 `record`, 재생은 영상의 `content` |
 | 영상 전체 화면 | `ClipScreen` | 위와 같음 |
@@ -71,7 +73,7 @@ RN 0.88 (새 아키텍처 전용)에서 유지되는 판을 골랐다.
 | `react-native-vision-camera` 5 (+ `react-native-nitro-modules`, `react-native-nitro-image`) | 촬영 — [`src/native/camera.tsx`](src/native/camera.tsx) 한 곳에서만 쓴다 |
 | `react-native-keychain` 11 | 토큰 보관 |
 | `@react-native-clipboard/clipboard` | 초대 링크 복사 |
-| `@react-native-seoul/kakao-login` 6 | 카카오로 시작하기 — 구 아키텍처 모듈이라 RN 0.88 의 상호 운용 층으로 돈다. CI 네이티브 빌드로 확인 필요 |
+| `@react-native-seoul/kakao-login` 6 | 카카오 로그인 — 구 아키텍처 모듈이라 RN 0.88 의 상호 운용 층으로 돈다. CI 네이티브 빌드로 확인 필요 |
 | `react-native-haptic-feedback` 3 (Turbo Module) | 넘김 햅틱 — [`src/native/haptics.ts`](src/native/haptics.ts) |
 
 뒤 흐림(blur)은 RN 0.88 새 아키텍처에서 유지되는 라이브러리가 없어 넣지 않았다. 탭 바는 70% 유리 면 + 가장자리 빛 + 그림자로 그린다.
