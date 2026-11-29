@@ -282,6 +282,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_BITCODE = NO;
 				API_HOST = diary.example.com;
+				CODE_SIGN_ENTITLEMENTS = DiaryExchange/DiaryExchange.entitlements;
 				INFOPLIST_FILE = DiaryExchange/Info.plist;
 				KAKAO_APP_KEY = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -313,6 +314,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				API_HOST = diary.example.com;
+				CODE_SIGN_ENTITLEMENTS = DiaryExchange/DiaryExchange.entitlements;
 				INFOPLIST_FILE = DiaryExchange/Info.plist;
 				KAKAO_APP_KEY = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
