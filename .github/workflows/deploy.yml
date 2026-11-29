@@ -200,7 +200,8 @@ jobs:
         if: steps.target.outputs.ready == 'true'
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          KAKAO_APP_ID: ${{ vars.KAKAO_APP_ID }}
+          # 변수(Variables)든 시크릿(Secrets)이든 넣은 쪽을 쓴다
+          KAKAO_APP_ID: ${{ vars.KAKAO_APP_ID || secrets.KAKAO_APP_ID }}
           KAKAO_ADMIN_KEY: ${{ secrets.KAKAO_ADMIN_KEY }}
         run: |
           # 값은 명령줄이 아니라 표준 입력으로 (레지스트리 토큰, KAKAO_APP_ID, KAKAO_ADMIN_KEY 한 줄씩).
