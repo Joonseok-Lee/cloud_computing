@@ -71,7 +71,12 @@ install_docker_pkgs() { # 패키지...
   fi
   # 저장소가 예전에 있었더라도 설치 직전엔 늘 새로 받는다 (실패를 기억하지 않게)
   apt_update
-  apt-cache policy docker-ce | grep -q 'Candidate: [0-9]' || die "docker-ce 패키지를 찾을 수 없어요 (저장소 확인 필요)"
+  # 파이프 대신 변수로: grep -q 가 일찍 끝나면 pipefail 이 그걸 실패로 본다
+  local policy
+  policy=$(apt-cache policy docker-ce 2>/dev/null || true)
+  case "$policy" in
+    *"Candidate: (none)"* | "") die "docker-ce 패키지를 찾을 수 없어요 (저장소 확인 필요)" ;;
+  esac
   log "설치: $*"
   apt_retry install "$@"
 }
@@ -92,13 +97,13 @@ fi
 
 # 2) 서비스와 그룹
 $SUDO systemctl enable --now docker >/dev/null
-if [ -n "$SUDO" ] && ! id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
+if [ -n "$SUDO" ] && [[ " $(id -nG "$USER") " != *" docker "* ]]; then
   $SUDO usermod -aG docker "$USER"
   log "$USER 를 docker 그룹에 추가 (다음 접속부터 sudo 없이 docker 사용)"
 fi
 
 # 3) VM 안 방화벽
-if command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q "Status: active"; then
+if command -v ufw >/dev/null 2>&1 && [[ "$($SUDO ufw status 2>/dev/null || true)" == *"Status: active"* ]]; then
   for rule in 22/tcp 80/tcp 443/tcp 443/udp; do $SUDO ufw allow "$rule" >/dev/null; done
   log "ufw: 22, 80, 443 허용"
 fi
