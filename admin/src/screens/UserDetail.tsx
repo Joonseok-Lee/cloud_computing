@@ -11,7 +11,7 @@ interface Detail {
   user: Resource
   /** 관리자와 이 사용자의 교환 (user 의 rel exchange) */
   exchange?: Resource
-  /** 그 교환의 오늘 (exchange 의 rel today) */
+  /** 그 교환의 오늘 (exchange 의 rel today). 내가 보냈으면 _embedded['my-diary'] */
   today?: Resource
 }
 
@@ -72,7 +72,7 @@ export function UserDetail({ user: from }: { user: Resource }) {
 function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }) {
   const { navigate } = useSession()
   const { user, exchange, today } = detail
-  const mine = today ? embeddedOne(today, 'mine') : undefined
+  const mine = today ? embeddedOne(today, 'my-diary') : undefined
   const canSend = hasLink(user, 'send-diary')
 
   if (!exchange) {

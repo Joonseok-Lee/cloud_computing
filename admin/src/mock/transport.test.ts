@@ -46,13 +46,13 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
   it('사용자 목록은 admin.users.json — 자기 자신에게는 send-diary 가 없다', async () => {
     const { c, admin } = await adminRoot()
     const list = embedded(await c.follow(admin, 'users'), 'users')
-    expect(list.map((u) => u.name)).toEqual(['운영자', '아리', '보미'])
-    expect(list.map((u) => hasLink(u, 'send-diary'))).toEqual([false, true, true])
+    expect(list.map((u) => u.name)).toEqual(['운영자', '보미'])
+    expect(list.map((u) => hasLink(u, 'send-diary'))).toEqual([false, true])
   })
 
   it('send-diary 를 보내면 사용자에게 exchange 가 생기고 send-diary 는 사라진다, 두 번째는 409', async () => {
     const { c, admin } = await adminRoot()
-    const bomi = embedded(await c.follow(admin, 'users'), 'users')[2]
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
 
     const diary = await c.follow(bomi, 'send-diary', { body: { body: '안녕하세요' } })
     expect(diary.body).toBe('안녕하세요')
@@ -67,14 +67,15 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     const exchange = await c.follow(after, 'exchange')
     expect((exchange.partner as { name: string }).name).toBe('보미')
     const day = await c.follow(exchange, 'today')
-    expect(embeddedOne(day, 'mine')?.body).toBe('안녕하세요')
+    expect(embeddedOne(day, 'my-diary')?.body).toBe('안녕하세요')
+    expect(hasLink(day, 'my-diary')).toBe(true)
   })
 
   it('17줄을 넘는 일기는 400 (error.400.json)', async () => {
     const { c, admin } = await adminRoot()
-    const ari = embedded(await c.follow(admin, 'users'), 'users')[1]
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
     const err = await c
-      .follow(ari, 'send-diary', { body: { body: Array(18).fill('줄').join('\n') } })
+      .follow(bomi, 'send-diary', { body: { body: Array(18).fill('줄').join('\n') } })
       .catch((e: unknown) => e)
     expect((err as HalError).status).toBe(400)
     expect((err as HalError).messages[0]).toContain('17줄')
@@ -82,7 +83,9 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
 
   it('알림 종류는 disable 하면 enable 링크로 바뀐다', async () => {
     const { c, admin } = await adminRoot()
-    const first = embedded(await c.follow(admin, 'notifications'), 'notifications')[0]
+    const list = await c.follow(admin, 'notifications')
+    expect(list.total).toBe(3)
+    const first = embedded(list, 'notifications')[0]
     expect(first.enabled).toBe(true)
 
     const off: Resource = await c.follow(first, 'disable')

@@ -106,7 +106,7 @@ export function createMockTransport(): Transport {
       ...exchange,
       partner: { id: user.id, name: user.name },
       lastDiaryAt: diary.createdAt,
-      today: { date: TODAY, mine: true, partner: false },
+      today: { date: TODAY, mineSent: true, partnerSent: false },
       _links: { ...exchange._links, self: { ...exchange._links.self!, title: `${user.name}님과의 일기 교환` } },
     }
   }
@@ -121,8 +121,8 @@ export function createMockTransport(): Transport {
     return {
       ...day,
       partner: { id: user.id, name: user.name },
-      _links: { ...day._links, mine: { href: diary._links.self!.href, title: '내 일기' } },
-      _embedded: { mine: diary },
+      _links: { ...day._links, 'my-diary': { href: diary._links.self!.href, title: '내 일기' } },
+      _embedded: { 'my-diary': diary },
     }
   }
 

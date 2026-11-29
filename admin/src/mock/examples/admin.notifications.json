@@ -1,5 +1,5 @@
 {
-  "count": 3,
+  "total": 3,
   "_links": {
     "self": {
       "href": "/api/admin/notifications",

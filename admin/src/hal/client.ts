@@ -64,7 +64,7 @@ export function embedded<T extends Resource = Resource>(resource: Resource, name
   return (Array.isArray(value) ? value : [value]) as T[]
 }
 
-/** `_embedded.<name>` 하나 (일기의 mine·partner 처럼). */
+/** `_embedded.<name>` 하나 (그 날의 my-diary·partner-diary 처럼). */
 export function embeddedOne<T extends Resource = Resource>(resource: Resource, name: string): T | undefined {
   return embedded<T>(resource, name)[0]
 }

@@ -1,5 +1,5 @@
 {
-  "total": 3,
+  "total": 2,
   "page": 1,
   "pages": 1,
   "_links": {
@@ -15,49 +15,31 @@
   "_embedded": {
     "users": [
       {
-        "id": "1d9f5c84-85fb-4abb-8b5c-139349060538",
+        "id": "ab5f6bfa-a950-446f-adfd-a7e60a39da1b",
         "email": null,
         "name": "운영자",
         "role": "admin",
-        "createdAt": "2026-11-29T11:02:49.071Z",
+        "createdAt": "2026-11-29T11:33:28.917Z",
         "_links": {
           "self": {
-            "href": "/api/admin/users/1d9f5c84-85fb-4abb-8b5c-139349060538",
-            "title": "운영자 (null)"
+            "href": "/api/admin/users/ab5f6bfa-a950-446f-adfd-a7e60a39da1b",
+            "title": "운영자"
           }
         }
       },
       {
-        "id": "729be844-ccd8-4351-800d-a03a5f67125e",
-        "email": null,
-        "name": "아리",
-        "role": "user",
-        "createdAt": "2026-11-29T11:02:49.097Z",
-        "_links": {
-          "self": {
-            "href": "/api/admin/users/729be844-ccd8-4351-800d-a03a5f67125e",
-            "title": "아리 (null)"
-          },
-          "send-diary": {
-            "href": "/api/admin/users/729be844-ccd8-4351-800d-a03a5f67125e/diaries",
-            "method": "POST",
-            "title": "초대 없이 바로 오늘 일기 보내기"
-          }
-        }
-      },
-      {
-        "id": "c3beda5f-e825-4da1-9d90-10dfedddc07b",
+        "id": "fd16c321-83af-4290-b4d4-39a771d4276f",
         "email": "bomi@kakao.example",
         "name": "보미",
         "role": "user",
-        "createdAt": "2026-11-29T11:02:49.103Z",
+        "createdAt": "2026-11-29T11:33:28.938Z",
         "_links": {
           "self": {
-            "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b",
+            "href": "/api/admin/users/fd16c321-83af-4290-b4d4-39a771d4276f",
             "title": "보미 (bomi@kakao.example)"
           },
           "send-diary": {
-            "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b/diaries",
+            "href": "/api/admin/users/fd16c321-83af-4290-b4d4-39a771d4276f/diaries",
             "method": "POST",
             "title": "초대 없이 바로 오늘 일기 보내기"
           }

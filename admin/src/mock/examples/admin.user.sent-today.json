@@ -1,16 +1,16 @@
 {
-  "id": "c3beda5f-e825-4da1-9d90-10dfedddc07b",
+  "id": "fd16c321-83af-4290-b4d4-39a771d4276f",
   "email": "bomi@kakao.example",
   "name": "보미",
   "role": "user",
-  "createdAt": "2026-11-29T11:02:49.103Z",
+  "createdAt": "2026-11-29T11:33:28.938Z",
   "_links": {
     "self": {
-      "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b",
+      "href": "/api/admin/users/fd16c321-83af-4290-b4d4-39a771d4276f",
       "title": "보미 (bomi@kakao.example)"
     },
     "exchange": {
-      "href": "/api/exchanges/cfb128f3-3462-4296-991f-d9288bf84fb1",
+      "href": "/api/exchanges/5817145d-46b2-467d-afb5-54cf167d73a9",
       "title": "이 사용자와의 교환"
     }
   }

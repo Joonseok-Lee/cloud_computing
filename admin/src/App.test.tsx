@@ -40,7 +40,7 @@ describe('관리자 토큰', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: '사용자' })).toBeInTheDocument()
     const table = await usersTable()
-    expect(within(table).getAllByRole('row')).toHaveLength(4) // 머리글 + 3명
+    expect(within(table).getAllByRole('row')).toHaveLength(3) // 머리글 + 2명
     expect(tokens.get()).toBe(MOCK_ADMIN_TOKEN)
   })
 
@@ -78,12 +78,12 @@ describe('사용자 목록', () => {
     await signIn(user)
     const table = await usersTable()
 
-    expect(within(rowOf(table, '아리')).getByRole('button', { name: '일기 보내기' })).toBeInTheDocument()
+    expect(within(rowOf(table, '보미')).getByRole('button', { name: '일기 보내기' })).toBeInTheDocument()
     expect(within(rowOf(table, '운영자')).queryByRole('button', { name: '일기 보내기' })).toBeNull()
     expect(within(rowOf(table, '운영자')).getByText('관리자')).toBeInTheDocument()
     expect(within(rowOf(table, '보미')).getByText('bomi@kakao.example')).toBeInTheDocument()
-    // 카카오가 이메일을 주지 않으면 null
-    expect(within(rowOf(table, '아리')).getByText('이메일 없음')).toBeInTheDocument()
+    // 이메일은 카카오가 검증된 이메일을 줄 때만 있다 (운영자는 늘 null)
+    expect(within(rowOf(table, '운영자')).getByText('이메일 없음')).toBeInTheDocument()
   })
 })
 
@@ -91,12 +91,12 @@ describe('사용자 상세', () => {
   it('교환이 없으면 빈 상태와 바로 보내기 행동을 보여준다', async () => {
     const { user } = setup()
     await signIn(user)
-    await user.click(within(rowOf(await usersTable(), '아리')).getByRole('button', { name: '아리' }))
+    await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '보미' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: '아리' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
     expect(screen.getByText('아직 교환 상대가 없어요')).toBeInTheDocument()
     expect(screen.getByText('아직 주고받은 일기가 없어요')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '아리 님에게 바로 보내기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '보미 님에게 바로 보내기' })).toBeInTheDocument()
   })
 
   it('자기 자신에게는 보내기 버튼이 없다', async () => {
@@ -139,24 +139,24 @@ describe('일기 바로 보내기', () => {
       .getAllByRole('option')
       .map((o) => o.textContent)
     expect(names.some((n) => n?.includes('운영자'))).toBe(false)
-    expect(names.some((n) => n?.includes('아리'))).toBe(true)
+    expect(names.some((n) => n?.includes('보미'))).toBe(true)
   })
 
   it('본문이 비면 보낼 수 없다', async () => {
     const { user } = setup()
     await signIn(user)
-    await user.click(within(rowOf(await usersTable(), '아리')).getByRole('button', { name: '일기 보내기' }))
-    expect(await screen.findByRole('button', { name: '아리 님에게 바로 보내기' })).toBeDisabled()
+    await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' }))
+    expect(await screen.findByRole('button', { name: '보미 님에게 바로 보내기' })).toBeDisabled()
   })
 
   it('서버가 거절하면 그 문구를 보여준다', async () => {
     const { user } = setup()
     await signIn(user)
-    await user.click(within(rowOf(await usersTable(), '아리')).getByRole('button', { name: '일기 보내기' }))
+    await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' }))
     const body = await screen.findByLabelText('일기 본문')
     await user.click(body)
     await user.paste(Array(18).fill('줄').join('\n'))
-    await user.click(screen.getByRole('button', { name: '아리 님에게 바로 보내기' }))
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
     expect(await screen.findByText('body: 일기는 한 장에 17줄까지예요')).toBeInTheDocument()
   })
 })
