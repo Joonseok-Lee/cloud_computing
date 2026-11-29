@@ -135,4 +135,12 @@ describe('일기 상세', () => {
     await screen.findByText(dayBoth._embedded['partner-diary']._embedded.video.time);
     expect(screen.queryByText('눌러서 촬영')).not.toBeOnTheScreen();
   });
+
+  it('머리·종이·아래 버튼 어디서든 옆으로 밀 수 있게 화면 전체가 넘김 영역이다', async () => {
+    await open(dayEmpty).r;
+    const pager = await screen.findByTestId('diary-pager');
+    expect(pager).toContainElement(screen.getByText('아리 님과의 일기'));
+    expect(pager).toContainElement(screen.getByRole('button', { name: '내 일기 쓰기' }));
+    expect(pager).toContainElement(screen.getByText('11월 28일 토요일'));
+  });
 });

@@ -1,6 +1,8 @@
 /**
  * 옆으로 넘기는 몇 장 (일기 상세: 일기 → 영상). 넘김 표시(페이지 점)는 두지 않는다.
  * 넘김 판정은 gestures/swipe: 망설이지 않으면 짧게 밀어도 바로(햅틱 바로), 멈칫한 뒤에는 50% 를 넘겨 떼야(햅틱은 뗄 때).
+ * 넘김 영역은 화면 전체다: header · footer 도 같은 영역 안에 두어 어디서 밀어도 잡힌다.
+ * 왼쪽 가장자리(EDGE_PX)에서 시작한 손짓은 OS 뒤로가기에 양보하고, 세로가 더 큰 움직임은 가져오지 않는다.
  */
 import React, { useRef, useState } from 'react';
 import {
@@ -19,20 +21,29 @@ type Page = React.ReactNode | ((visible: boolean) => React.ReactNode);
 
 const SETTLE = Easing.bezier(0.2, 0.8, 0.2, 1);
 const BOUNCE = Easing.bezier(0.3, 1.8, 0.5, 1);
-/** 이만큼 가로로 움직이면 안쪽 버튼에서 손짓을 가져온다 */
+/** 이만큼 가로로 움직이면 안쪽(종이·버튼)에서 손짓을 가져온다 */
 const CAPTURE_PX = 6;
+/** 왼쪽 가장자리 이 폭 안에서 시작하면 뒤로가기 몫 */
+export const EDGE_PX = 24;
 
 export function SwipePager({
   children,
+  header,
+  footer,
   onChange,
   testID,
 }: {
+  /** 넘어가지 않고 위·아래에 고정되는 부분 (그 위에서 밀어도 넘어간다) */
+  header?: React.ReactNode;
+  footer?: React.ReactNode;
   /** 장마다 노드, 또는 (보이는지) => 노드 */
   children: Page | Page[];
   onChange?: (index: number) => void;
   testID?: string;
 }) {
-  const pages = (Array.isArray(children) ? children : [children]).filter(p => p != null && p !== false);
+  const pages = (Array.isArray(children) ? children : [children]).filter(
+    p => p != null && p !== false,
+  );
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(Dimensions.get('window').width);
   const [index, setIndex] = useState(0);
@@ -41,7 +52,12 @@ export function SwipePager({
   const swipe = useRef<ReturnType<typeof createSwipe> | null>(null);
 
   function animate(to: number, duration: number, easing = SETTLE) {
-    Animated.timing(x, { toValue: to, duration: reduced ? 0 : duration, easing, useNativeDriver: true }).start();
+    Animated.timing(x, {
+      toValue: to,
+      duration: reduced ? 0 : duration,
+      easing,
+      useNativeDriver: true,
+    }).start();
   }
 
   function go(dir: Dir) {
@@ -93,9 +109,12 @@ export function SwipePager({
         if (!t0) {
           return false;
         }
+        if (t0.x < EDGE_PX) {
+          return false;
+        }
         const dx = e.nativeEvent.pageX - t0.x;
         const dy = e.nativeEvent.pageY - t0.y;
-        return Math.abs(dx) >= CAPTURE_PX && Math.abs(dx) > Math.abs(dy);
+        return Math.abs(dx) >= CAPTURE_PX && Math.abs(dx) >= Math.abs(dy);
       }}
       onResponderTerminationRequest={() => false}
       onResponderGrant={e => {
@@ -124,19 +143,29 @@ export function SwipePager({
       onResponderRelease={end}
       onResponderTerminate={end}
     >
-      <Animated.View style={[styles.track, { width: width * pages.length, transform: [{ translateX: x }] }]}>
-        {pages.map((page, i) => (
-          // 두 장 모두 스크린 리더로 닿게 둔다 (손짓 말고는 넘길 길이 없으니까)
-          <View key={i} style={{ width }}>
-            {typeof page === 'function' ? page(i === index) : page}
-          </View>
-        ))}
-      </Animated.View>
+      {header}
+      <View style={styles.viewport}>
+        <Animated.View
+          style={[
+            styles.track,
+            { width: width * pages.length, transform: [{ translateX: x }] },
+          ]}
+        >
+          {pages.map((page, i) => (
+            // 두 장 모두 스크린 리더로 닿게 둔다 (손짓 말고는 넘길 길이 없으니까)
+            <View key={i} style={{ width }}>
+              {typeof page === 'function' ? page(i === index) : page}
+            </View>
+          ))}
+        </Animated.View>
+      </View>
+      {footer}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, overflow: 'hidden' },
+  root: { flex: 1 },
+  viewport: { flex: 1, overflow: 'hidden' },
   track: { flex: 1, flexDirection: 'row' },
 });

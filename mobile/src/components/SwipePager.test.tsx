@@ -93,4 +93,44 @@ describe('SwipePager (일기 두 장)', () => {
     await gesture(-12, 20, 30);
     expect(screen.getByText('둘째 보임')).toBeOnTheScreen();
   });
+
+  describe('넘김 영역은 화면 전체', () => {
+    const at = (x: number, y: number) => ({ nativeEvent: { pageX: x, pageY: y, timestamp: 0, touches: [], changedTouches: [] } });
+    const captures = (startX: number, dx: number, dy: number) => {
+      const pager = screen.getByTestId('pager');
+      pager.props.onTouchStart(at(startX, 400));
+      return pager.props.onMoveShouldSetResponderCapture(at(startX + dx, 400 + dy));
+    };
+
+    it('머리·아래 줄도 같은 영역 안에 둔다', async () => {
+      await render(
+        <SwipePager testID="pager" header={<Text>머리</Text>} footer={<Text>아래 버튼</Text>}>
+          <Text>첫 장</Text>
+          <Text>둘째 장</Text>
+        </SwipePager>,
+      );
+      const pager = screen.getByTestId('pager');
+      expect(pager).toContainElement(screen.getByText('머리'));
+      expect(pager).toContainElement(screen.getByText('아래 버튼'));
+    });
+
+    it('가로로 6px 만 움직여도 안쪽(종이·버튼)에서 손짓을 가져온다, 비스듬해도 가로가 크면', async () => {
+      await setup();
+      expect(captures(200, -6, 0)).toBe(true);
+      expect(captures(200, -8, 7)).toBe(true);
+      expect(captures(200, 8, -8)).toBe(true);
+    });
+
+    it('세로가 더 크면 가져오지 않는다 (세로 스크롤과 안 부딪힘)', async () => {
+      await setup();
+      expect(captures(200, -6, 12)).toBe(false);
+      expect(captures(200, -3, 0)).toBe(false);
+    });
+
+    it('왼쪽 가장자리에서 시작한 손짓은 뒤로가기에 양보한다', async () => {
+      await setup();
+      expect(captures(10, 40, 0)).toBe(false);
+      expect(captures(30, 40, 0)).toBe(true);
+    });
+  });
 });

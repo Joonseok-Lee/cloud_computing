@@ -1,6 +1,7 @@
 /**
  * 일기 상세. 두 장: 첫 장은 상대 일기 한 장(17줄, 스크롤 없음), 옆으로 밀면 둘째 장 영상(위 상대 · 아래 나).
- * 넘김 표시(페이지 점)는 두지 않는다. 탭 바는 숨긴다. '내 일기 쓰기'는 write 링크가 있을 때만.
+ * 넘김 표시(페이지 점)는 두지 않는다. 머리·아래 버튼까지 화면 전체에서 옆으로 밀 수 있다.
+ * 탭 바는 숨긴다. '내 일기 쓰기'는 write 링크가 있을 때만.
  */
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +15,13 @@ import { SwipePager } from '../components/SwipePager';
 import { formatDay, formatTime } from '../format';
 import type { ScreenProps } from '../navigation/types';
 import { space } from '../theme';
-import { PARTNER_DIARY, clipsOf, recordable, type Day, type Diary } from './clips';
+import {
+  PARTNER_DIARY,
+  clipsOf,
+  recordable,
+  type Day,
+  type Diary,
+} from './clips';
 import { BackHeader, BottomAction, ErrorView, Loading, Screen } from './parts';
 
 export function DiaryScreen({
@@ -26,7 +33,9 @@ export function DiaryScreen({
   const day = useResource(() => client.get<Day>(href), [client, href]);
   const [clips, setClips] = useState<Clip[] | null>(null);
 
-  useEffect(() => navigation.addListener?.('focus', () => day.reload()), [navigation, day.reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 쓰기·촬영에서 돌아오면 다시 읽는다
+  const reloadDay = day.reload;
+  useEffect(() => navigation.addListener?.('focus', () => reloadDay()), [navigation, reloadDay]);
 
   useEffect(() => {
     let alive = true;
@@ -47,50 +56,84 @@ export function DiaryScreen({
     ? clips.map((c, i) => ({
         ...c,
         onOpen: () => navigation.navigate('Clip', { day: d, index: i }),
-        onRecord: c.who === 'me' && mine ? () => navigation.navigate('Record', mine) : undefined,
+        onRecord:
+          c.who === 'me' && mine
+            ? () => navigation.navigate('Record', mine)
+            : undefined,
       }))
     : null;
 
+  const header = (
+    <BackHeader
+      title={`${name} 님과의 일기`}
+      onBack={navigation.goBack}
+      backLabel="교환 목록으로"
+    />
+  );
+
   return (
     <Screen>
-      <BackHeader title={`${name} 님과의 일기`} onBack={navigation.goBack} backLabel="교환 목록으로" />
       {day.loading && !d ? (
-        <Loading />
-      ) : day.error ? (
-        <ErrorView error={day.error} onRetry={day.reload} />
-      ) : d ? (
         <>
-          <SwipePager>
-            <View style={styles.page}>
-              <DiaryPage
-                date={formatDay(d.date)}
-                author={name}
-                body={partner?.body}
-                footer={partner ? `${formatTime(new Date(partner.createdAt))}에 보냄` : undefined}
-                emptyText={d.isToday ? `${name} 님의 오늘 일기를 기다리고 있어요` : '이날은 일기가 없어요'}
-              />
-            </View>
-            {(visible: boolean) => (
-              <View style={styles.page}>
-                {shownClips ? <ClipPair clips={shownClips} visible={visible} /> : null}
-              </View>
-            )}
-          </SwipePager>
-          {hasLink(d, 'write') ? (
-            <BottomAction>
-              <Button
-                block
-                onPress={() => navigation.navigate('Write', { from: d, partnerName: name, date: d.date })}
-              >
-                내 일기 쓰기
-              </Button>
-            </BottomAction>
-          ) : (
-            <BottomAction>
-              <View />
-            </BottomAction>
-          )}
+          {header}
+          <Loading />
         </>
+      ) : day.error ? (
+        <>
+          {header}
+          <ErrorView error={day.error} onRetry={day.reload} />
+        </>
+      ) : d ? (
+        // 머리·종이·아래 버튼까지 화면 전체가 넘김 영역
+        <SwipePager
+          testID="diary-pager"
+          header={header}
+          footer={
+            <BottomAction>
+              {hasLink(d, 'write') ? (
+                <Button
+                  block
+                  onPress={() =>
+                    navigation.navigate('Write', {
+                      from: d,
+                      partnerName: name,
+                      date: d.date,
+                    })
+                  }
+                >
+                  내 일기 쓰기
+                </Button>
+              ) : (
+                <View />
+              )}
+            </BottomAction>
+          }
+        >
+          <View style={styles.page}>
+            <DiaryPage
+              date={formatDay(d.date)}
+              author={name}
+              body={partner?.body}
+              footer={
+                partner
+                  ? `${formatTime(new Date(partner.createdAt))}에 보냄`
+                  : undefined
+              }
+              emptyText={
+                d.isToday
+                  ? `${name} 님의 오늘 일기를 기다리고 있어요`
+                  : '이날은 일기가 없어요'
+              }
+            />
+          </View>
+          {(visible: boolean) => (
+            <View style={styles.page}>
+              {shownClips ? (
+                <ClipPair clips={shownClips} visible={visible} />
+              ) : null}
+            </View>
+          )}
+        </SwipePager>
       ) : null}
     </Screen>
   );
