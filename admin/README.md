@@ -10,13 +10,14 @@ npm run dev:api  # 실제 서버. /api 를 localhost:3000 (server 의 npm run st
 npm run lint && npm test && npm run build
 ```
 
-목 어댑터 로그인: `admin@diary.test` (관리자) 또는 `ari@diary.test` (일반 사용자), 비밀번호는 아무거나.
+관리자는 로그인하지 않는다. 첫 화면에 서버의 `ADMIN_TOKEN` 을 넣으면 이 브라우저(localStorage)에 남고,
+모든 요청에 `Authorization: Bearer` 로 붙는다. 목 어댑터의 토큰은 `src/mock/transport.ts` 의 `MOCK_ADMIN_TOKEN`.
 
 ## 화면
 
 | 화면 | 들어가는 링크 | 와이어프레임 |
 | --- | --- | --- |
-| 로그인 | 진입점 `login` → 진입점 → `me` → `admin` (없으면 "관리자 계정이 아니에요") | — |
+| 관리자 토큰 | 토큰을 붙여 진입점 → `me` → `admin` (401 이면 "토큰이 맞지 않아요", admin 이 없으면 "관리자 토큰이 아니에요") | — |
 | 사용자 | `admin` → `users` (`prev`·`next` 로 쪽 넘김) | AdminUsers |
 | 사용자 상세 | 사용자 `self` → `exchange` → `today` → `_embedded.mine` | AdminUserDetail |
 | 사용자 상세 (교환 없음) | `exchange` 링크가 없을 때 | AdminUserDetailEmpty |
@@ -26,7 +27,7 @@ npm run lint && npm test && npm run build
 ## 구조
 
 - `src/hal/client.ts` — API 를 부르는 유일한 곳. 진입점 `GET /api` 에서 시작해 `_links` 만 따라간다.
-  버튼은 링크가 있을 때만 그린다 (`hasLink`). 401 이면 토큰을 지우고 로그인으로 돌아간다.
+  버튼은 링크가 있을 때만 그린다 (`hasLink`). 401 이면 토큰을 지우고 토큰 넣는 화면으로 돌아간다.
 - `src/mock/transport.ts` — 서버 대신 `server/api-spec/examples/*.json` 을 돌려주는 목. 개발(`npm run dev`)과 테스트에서 쓴다.
   배포 빌드에는 들어가지 않는다.
 - `src/design-system/` — 디자인 시스템(`window.Ilgi`) 의 `tokens.css` · `bundle.css` · `bundle.js` · Pretendard 를 그대로 복사했다.

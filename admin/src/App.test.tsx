@@ -3,20 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
 import { createHalClient, memoryTokenStore } from './hal/client'
-import { createMockTransport, MOCK_ADMIN, MOCK_USER } from './mock/transport'
+import { createMockTransport, MOCK_ADMIN_TOKEN, MOCK_USER_TOKEN } from './mock/transport'
 
-function setup() {
-  const tokens = memoryTokenStore()
+function setup(initialToken: string | null = null) {
+  const tokens = memoryTokenStore(initialToken)
   const client = createHalClient({ transport: createMockTransport(), tokens })
   const user = userEvent.setup()
   render(<App client={client} />)
   return { user, tokens }
 }
 
-async function signIn(user: ReturnType<typeof userEvent.setup>, email = MOCK_ADMIN.email) {
-  await user.type(await screen.findByLabelText('이메일'), email)
-  await user.type(screen.getByLabelText('비밀번호'), 'password')
-  await user.click(screen.getByRole('button', { name: '로그인' }))
+/** 관리자는 로그인하지 않는다 — 서버의 ADMIN_TOKEN 을 넣어 둔다. */
+async function signIn(user: ReturnType<typeof userEvent.setup>, token = MOCK_ADMIN_TOKEN) {
+  await user.type(await screen.findByLabelText('관리자 토큰'), token)
+  await user.click(screen.getByRole('button', { name: '들어가기' }))
 }
 
 async function usersTable() {
@@ -33,35 +33,41 @@ function rowOf(table: HTMLElement, name: string) {
     .find((r) => within(r).queryByRole('button', { name })) as HTMLElement
 }
 
-describe('로그인', () => {
-  it('관리자로 로그인하면 전체 사용자 목록이 나온다', async () => {
+describe('관리자 토큰', () => {
+  it('관리자 토큰을 넣으면 전체 사용자 목록이 나오고 토큰을 저장해 둔다', async () => {
     const { user, tokens } = setup()
     await signIn(user)
 
     expect(await screen.findByRole('heading', { level: 1, name: '사용자' })).toBeInTheDocument()
     const table = await usersTable()
     expect(within(table).getAllByRole('row')).toHaveLength(4) // 머리글 + 3명
-    expect(tokens.get()).not.toBeNull()
+    expect(tokens.get()).toBe(MOCK_ADMIN_TOKEN)
   })
 
-  it('틀리면 서버 문구를 보여준다', async () => {
-    const { user } = setup()
-    await signIn(user, 'nobody@diary.test')
-    expect(await screen.findByText('이메일이나 비밀번호가 맞지 않아요')).toBeInTheDocument()
+  it('저장해 둔 토큰이 있으면 바로 들어간다', async () => {
+    setup(MOCK_ADMIN_TOKEN)
+    expect(await usersTable()).toBeInTheDocument()
+    expect(screen.queryByLabelText('관리자 토큰')).toBeNull()
   })
 
-  it('관리자가 아닌 계정은 들어가지 못한다', async () => {
+  it('틀린 토큰은 들어가지 못하고 지운다', async () => {
     const { user, tokens } = setup()
-    await signIn(user, MOCK_USER.email)
-    expect(await screen.findByText('관리자 계정이 아니에요')).toBeInTheDocument()
+    await signIn(user, 'wrong-token')
+    expect(await screen.findByText('토큰이 맞지 않아요')).toBeInTheDocument()
     expect(tokens.get()).toBeNull()
   })
 
-  it('로그아웃하면 로그인 화면으로 돌아간다', async () => {
+  it('사용자 토큰은 들어가지 못한다', async () => {
     const { user, tokens } = setup()
-    await signIn(user)
-    await user.click(await screen.findByRole('button', { name: '로그아웃' }))
-    expect(await screen.findByRole('button', { name: '로그인' })).toBeInTheDocument()
+    await signIn(user, MOCK_USER_TOKEN)
+    expect(await screen.findByText('관리자 토큰이 아니에요')).toBeInTheDocument()
+    expect(tokens.get()).toBeNull()
+  })
+
+  it('토큰 지우기를 누르면 토큰 넣는 화면으로 돌아간다', async () => {
+    const { user, tokens } = setup(MOCK_ADMIN_TOKEN)
+    await user.click(await screen.findByRole('button', { name: '토큰 지우기' }))
+    expect(await screen.findByLabelText('관리자 토큰')).toBeInTheDocument()
     expect(tokens.get()).toBeNull()
   })
 })
@@ -75,7 +81,9 @@ describe('사용자 목록', () => {
     expect(within(rowOf(table, '아리')).getByRole('button', { name: '일기 보내기' })).toBeInTheDocument()
     expect(within(rowOf(table, '운영자')).queryByRole('button', { name: '일기 보내기' })).toBeNull()
     expect(within(rowOf(table, '운영자')).getByText('관리자')).toBeInTheDocument()
-    expect(within(rowOf(table, '보미')).getByText('bomi@diary.test')).toBeInTheDocument()
+    expect(within(rowOf(table, '보미')).getByText('bomi@kakao.example')).toBeInTheDocument()
+    // 카카오가 이메일을 주지 않으면 null
+    expect(within(rowOf(table, '아리')).getByText('이메일 없음')).toBeInTheDocument()
   })
 })
 

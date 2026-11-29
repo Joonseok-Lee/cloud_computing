@@ -17,7 +17,7 @@ function example(name: string): Resource {
 
 interface UserSummary {
   id: string
-  email: string
+  email: string | null
   name: string
   role: 'user' | 'admin'
 }
@@ -27,15 +27,22 @@ const exampleUsers = (usersExample._embedded?.users ?? []) as Resource[]
 const adminUser = exampleUsers.find((u) => u.role === 'admin') as unknown as UserSummary
 const plainUser = exampleUsers.find((u) => u.role === 'user') as unknown as UserSummary
 
-/** 목에서 로그인할 수 있는 계정 (비밀번호는 아무거나). */
-export const MOCK_ADMIN = adminUser
-export const MOCK_USER = plainUser
+/** 목의 관리자 토큰 — 서버의 ADMIN_TOKEN 자리 (32자 이상, 만료 없음). */
+export const MOCK_ADMIN_TOKEN = 'mock-admin-token-0123456789abcdef0123'
+/** 카카오로 로그인한 일반 사용자의 JWT 자리. 관리자 웹에는 들어가지 못한다. */
+export const MOCK_USER_TOKEN = 'mock-user-jwt'
 
-const TODAY = '2026-11-29'
-const TEMPLATE_EXCHANGE_ID = 'b43f49d6-4057-4854-aeb2-76b611232841'
-const TEMPLATE_DATE = '2026-11-28'
-// admin.send-diary.json 이 가리키는 교환 (운영자 ↔ 보미)
-const SENT_EXCHANGE_ID = '796303d6-9ccf-4de7-a39a-0c01b46aab06'
+const sentDiaryExample = example('admin.send-diary')
+const sentTodayExample = example('admin.user.sent-today')
+const exchangeTemplate = example('exchange.write-available')
+const idOf = (href: string | undefined) => href?.split('/').pop() ?? ''
+
+const TODAY = sentDiaryExample.date as string
+const TEMPLATE_EXCHANGE_ID = exchangeTemplate.id as string
+const TEMPLATE_DATE = (exchangeTemplate.today as { date: string }).date
+// admin.user.sent-today.json · admin.send-diary.json 이 가리키는 교환 (운영자 ↔ 그 사용자)
+const SENT_EXCHANGE_ID = idOf(sentTodayExample._links.exchange?.href)
+const SENT_USER_ID = sentTodayExample.id as string
 
 function rewrite<T>(value: T, pairs: [string, string][]): T {
   let text = JSON.stringify(value)
@@ -57,8 +64,8 @@ function notificationTemplates(): Resource[] {
 
 export function createMockTransport(): Transport {
   const tokens = new Map<string, UserSummary>([
-    ['mock-admin-token', adminUser],
-    ['mock-user-token', plainUser],
+    [MOCK_ADMIN_TOKEN, adminUser],
+    [MOCK_USER_TOKEN, plainUser],
   ])
   const sent = new Map<string, Resource>() // userId → 관리자가 오늘 보낸 일기
   const enabled = new Map<string, boolean>()
@@ -67,16 +74,15 @@ export function createMockTransport(): Transport {
   }
 
   const exchangeIdOf = (userId: string) =>
-    userId === '67f0bd68-18a5-4f31-ac6c-348eeedc4343' ? SENT_EXCHANGE_ID : `mock-exchange-${userId}`
+    userId === SENT_USER_ID ? SENT_EXCHANGE_ID : `mock-exchange-${userId}`
 
   function userResource(base: Resource): Resource {
     const user = structuredClone(base)
     if (sent.has(user.id as string)) {
-      const sentToday = example('admin.user.sent-today')
-      user._links = {
+            user._links = {
         self: user._links.self,
         exchange: {
-          title: sentToday._links.exchange?.title,
+          title: sentTodayExample._links.exchange?.title,
           href: `/api/exchanges/${exchangeIdOf(user.id as string)}`,
         },
       }
@@ -138,14 +144,6 @@ export function createMockTransport(): Transport {
     return { ...list, _embedded: { notifications: items } }
   }
 
-  function signIn(body: { email?: string; password?: string }): HalResponse {
-    const entry = [...tokens].find(([, u]) => u.email === body.email)
-    if (!entry || !body.password) {
-      return fail(401, '이메일이나 비밀번호가 맞지 않아요', 'Unauthorized')
-    }
-    return ok({ ...example('token'), accessToken: entry[0] })
-  }
-
   function me(user: UserSummary): Resource {
     const base = example('me')
     const self = { ...base, id: user.id, email: user.email, name: user.name, role: user.role }
@@ -162,11 +160,11 @@ export function createMockTransport(): Transport {
     const token = req.headers.Authorization?.replace(/^Bearer /, '')
     const who = token ? tokens.get(token) : undefined
 
+    // 모르는 토큰은 어디서든 401 (서버의 Bearer 가드와 같다)
+    if (token && !who) return fail(401, 'Unauthorized', 'Unauthorized')
     if (req.method === 'GET' && path === '/api') {
       return ok(example(who ? 'root.signed-in' : 'root.anonymous'))
     }
-    if (req.method === 'POST' && path === '/api/auth/token') return signIn(body)
-
     if (!who) return fail(401, 'Unauthorized', 'Unauthorized')
     if (req.method === 'GET' && path === '/api/me') return ok(me(who))
 

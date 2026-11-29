@@ -71,14 +71,12 @@ describe('createHalClient', () => {
     expect(calls[0].headers.Authorization).toBe('Bearer abc')
   })
 
-  it('signIn 은 진입점의 login 링크를 따라가 토큰을 저장한다', async () => {
-    const { transport } = fakeTransport({
-      'GET /api': { status: 200, body: root },
-      'POST /api/auth/token': { status: 200, body: { accessToken: 'tok', _links: {} } },
-    })
+  it('enterWithToken 은 토큰을 저장하고 그 토큰으로 진입점을 다시 부른다', async () => {
+    const { transport, calls } = fakeTransport({ 'GET /api': { status: 200, body: root } })
     const tokens = memoryTokenStore()
-    await createHalClient({ transport, tokens }).signIn('a@b.c', 'pw')
-    expect(tokens.get()).toBe('tok')
+    await createHalClient({ transport, tokens }).enterWithToken('  admin-token  ')
+    expect(tokens.get()).toBe('admin-token')
+    expect(calls[0].headers.Authorization).toBe('Bearer admin-token')
   })
 
   it('없는 rel 을 따라가면 HalError(0) — 주소를 만들어 내지 않는다', async () => {

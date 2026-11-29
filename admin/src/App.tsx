@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { HalError, hasLink } from './hal/client'
 import type { HalClient, Resource } from './hal/client'
-import { Login } from './screens/Login'
+import { TokenEntry } from './screens/TokenEntry'
 import { Shell } from './screens/Shell'
 import { SessionContext } from './session'
 import type { Session, View } from './session'
@@ -11,7 +11,7 @@ type State =
   | { phase: 'signed-out'; message?: string }
   | { phase: 'ready'; me: Resource; admin: Resource }
 
-/** 진입점 → me → admin. admin 링크가 없으면 관리자가 아니다. */
+/** (ADMIN_TOKEN 을 붙여) 진입점 → me → admin. admin 링크가 없으면 관리자 토큰이 아니다. */
 async function enter(client: HalClient, signedInRoot?: Resource) {
   const root = signedInRoot ?? (await client.root())
   const me = await client.follow(root, 'me')
@@ -20,9 +20,11 @@ async function enter(client: HalClient, signedInRoot?: Resource) {
   return { me, admin }
 }
 
-const NOT_ADMIN = '관리자 계정이 아니에요'
+const NOT_ADMIN = '관리자 토큰이 아니에요'
+const BAD_TOKEN = '토큰이 맞지 않아요'
 
 function messageOf(error: unknown): string {
+  if (error instanceof HalError && error.status === 401) return BAD_TOKEN
   if (error instanceof HalError) return error.messages.join('\n')
   return '서버에 닿지 않았어요. 잠시 뒤에 다시 해 보세요.'
 }
@@ -52,7 +54,7 @@ export default function App({ client }: { client: HalClient }) {
 
   useEffect(() => {
     if (state.phase !== 'loading') return
-    enter(client).then(finishEntering, () => signOut())
+    enter(client).then(finishEntering, (error: unknown) => signOut(messageOf(error)))
   }, [client, state.phase, finishEntering, signOut])
 
   const session = useMemo<Session | null>(() => {
@@ -66,7 +68,7 @@ export default function App({ client }: { client: HalClient }) {
       signOut: () => signOut(),
       errorText(error) {
         if (error instanceof HalError && error.status === 401) {
-          signOut('다시 로그인해 주세요')
+          signOut(BAD_TOKEN)
           return ''
         }
         return messageOf(error)
@@ -84,11 +86,11 @@ export default function App({ client }: { client: HalClient }) {
 
   if (!session) {
     return (
-      <Login
+      <TokenEntry
         initialError={state.phase === 'signed-out' ? state.message : undefined}
-        onSubmit={async (email, password) => {
+        onSubmit={async (token) => {
           try {
-            const entered = await enter(client, await client.signIn(email, password))
+            const entered = await enter(client, await client.enterWithToken(token))
             if (!entered) {
               client.signOut()
               return NOT_ADMIN

@@ -139,13 +139,9 @@ export function createHalClient({ transport, tokens, onUnauthorized }: HalClient
     return request<T>({ href: ENTRY })
   }
 
-  /** 진입점의 login 링크로 로그인하고 토큰을 저장한다. 돌려주는 것은 로그인 후 진입점. */
-  async function signIn(email: string, password: string): Promise<Resource> {
-    const anonymous = await root()
-    const token = await follow<Resource & { accessToken: string }>(anonymous, 'login', {
-      body: { email, password },
-    })
-    tokens.set(token.accessToken)
+  /** 토큰(관리자는 서버의 ADMIN_TOKEN)을 저장하고, 그 토큰으로 진입점을 부른다. */
+  function enterWithToken(token: string): Promise<Resource> {
+    tokens.set(token.trim())
     return root()
   }
 
@@ -153,7 +149,7 @@ export function createHalClient({ transport, tokens, onUnauthorized }: HalClient
     tokens.set(null)
   }
 
-  return { root, follow, request, signIn, signOut, isSignedIn: () => tokens.get() !== null }
+  return { root, follow, request, enterWithToken, signOut, isSignedIn: () => tokens.get() !== null }
 }
 
 export type HalClient = ReturnType<typeof createHalClient>

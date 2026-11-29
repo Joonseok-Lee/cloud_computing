@@ -47,7 +47,8 @@ export function UserDetail({ user: from }: { user: Resource }) {
             {user.role === 'admin' ? <Badge tone="clay">관리자</Badge> : <Badge>사용자</Badge>}
           </div>
           <span className="mono admin-muted">
-            {String(user.email)} · {formatJoined(String(user.createdAt))}
+            {user.email ? `${String(user.email)} · ` : ''}
+            {formatJoined(String(user.createdAt))}
           </span>
         </div>
         {detail && hasLink(detail.user, 'send-diary') ? (

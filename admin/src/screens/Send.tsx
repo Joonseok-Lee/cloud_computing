@@ -98,7 +98,7 @@ export function Send({ initialUser }: { initialUser?: Resource }) {
                 >
                   {users.map((u) => (
                     <option key={u._links.self?.href} value={u._links.self?.href}>
-                      {String(u.name)} · {String(u.email)}
+                      {u.email ? `${String(u.name)} · ${String(u.email)}` : String(u.name)}
                     </option>
                   ))}
                 </select>

@@ -83,9 +83,9 @@ export function Shell() {
           ))}
         </div>
         <div className="admin-nav__me">
-          <span className="caption admin-muted">{String(me.name)} 님으로 로그인</span>
+          <span className="caption admin-muted">{String(me.name)} · 관리자 토큰으로 들어옴</span>
           <Button variant="quiet" size="sm" onClick={signOut}>
-            로그아웃
+            토큰 지우기
           </Button>
         </div>
       </nav>

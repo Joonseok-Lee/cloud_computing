@@ -67,7 +67,14 @@ export function Users() {
                         {String(user.name)}
                       </button>
                     </td>
-                    <td className="ig-table__muted mono">{String(user.email)}</td>
+                    <td className="ig-table__muted">
+                      {/* 카카오가 검증된 이메일을 줄 때만 있다 */}
+                      {user.email ? (
+                        <span className="mono">{String(user.email)}</span>
+                      ) : (
+                        <span className="caption">이메일 없음</span>
+                      )}
+                    </td>
                     <td className="ig-table__muted body">{formatJoined(String(user.createdAt))}</td>
                     <td>
                       {user.role === 'admin' ? <Badge tone="clay">관리자</Badge> : <Badge>사용자</Badge>}
