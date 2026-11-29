@@ -1,6 +1,6 @@
 /**
  * 받은 초대. 공유 링크(절대 주소)를 그대로 GET 한다. 링크에 따라:
- *  accept · decline → 수락하기 / 거절하기, login · signup → 가입·로그인 후 같은 링크를 다시,
+ *  accept · decline → 수락하기 / 거절하기, kakao-login → 카카오로 시작한 뒤 같은 링크를 다시,
  *  exchange → 교환 보기, share · cancel → 내가 보낸 초대장.
  */
 import React, { useState } from 'react';
@@ -13,19 +13,21 @@ import { EmptyState } from '../components/EmptyState';
 import { SettingsGroup } from '../components/SettingsRow';
 import type { ScreenProps } from '../navigation/types';
 import { space, type as t, useColors } from '../theme';
-import { AuthForm, type AuthMode } from './AuthForm';
+import { KakaoStart } from './KakaoStart';
 import { BottomAction, ErrorView, Loading, Screen, errorText } from './parts';
 
 type Invitation = Resource<{ status: string; inviter: { name: string } }>;
 
 const toExchanges = { index: 0, routes: [{ name: 'Tabs' }] };
 
-export function InviteAcceptScreen({ navigation, route }: ScreenProps<{ href: string }>) {
+export function InviteAcceptScreen({
+  navigation,
+  route,
+}: ScreenProps<{ href: string }>) {
   const { href } = route.params;
   const { client } = useSession();
   const c = useColors();
   const inv = useResource(() => client.get<Invitation>(href), [client, href]);
-  const [auth, setAuth] = useState<AuthMode | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const i = inv.data as Invitation | null;
@@ -58,14 +60,14 @@ export function InviteAcceptScreen({ navigation, route }: ScreenProps<{ href: st
   }
 
   const name = i.inviter.name;
-  const pendingForMe = hasLink(i, 'accept') || hasLink(i, 'login') || hasLink(i, 'signup');
+  const pendingForMe = hasLink(i, 'accept') || hasLink(i, 'kakao-login');
 
   if (!pendingForMe) {
     const title = hasLink(i, 'share')
       ? '내가 보낸 초대장이에요'
       : i.status === 'accepted'
-        ? '이미 시작된 일기 교환이에요'
-        : '끝난 초대장이에요';
+      ? '이미 시작된 일기 교환이에요'
+      : '끝난 초대장이에요';
     return (
       <Screen style={styles.center}>
         <EmptyState
@@ -79,22 +81,23 @@ export function InviteAcceptScreen({ navigation, route }: ScreenProps<{ href: st
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.main} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.main}
+        keyboardShouldPersistTaps="handled"
+      >
         <Avatar name={name} size="lg" decorative />
         <View style={styles.copy}>
-          <Text accessibilityRole="header" style={[t.display, styles.text, { color: c.ink }]}>
+          <Text
+            accessibilityRole="header"
+            style={[t.display, styles.text, { color: c.ink }]}
+          >
             {`${name} 님이\n일기 교환을 청했어요`}
           </Text>
           <Text style={[t.body, styles.text, { color: c.inkMuted }]}>
             {'수락하면 오늘부터 하루 한 장씩\n둘이서만 주고받아요.'}
           </Text>
         </View>
-        {auth ? (
-          <AuthForm from={i} initialMode={auth} onDone={() => {
-              setAuth(null);
-              inv.reload();
-            }} />
-        ) : (
+        {
           <View style={styles.stretch}>
             <SettingsGroup>
               <Feature label="줄글 일기 한 장" />
@@ -102,10 +105,12 @@ export function InviteAcceptScreen({ navigation, route }: ScreenProps<{ href: st
               <Feature label="둘만 보는 교환 달력" />
             </SettingsGroup>
           </View>
-        )}
-        {error ? <Text style={[t.caption, { color: c.clayStrong }]}>{error}</Text> : null}
+        }
+        {error ? (
+          <Text style={[t.caption, { color: c.clayStrong }]}>{error}</Text>
+        ) : null}
       </ScrollView>
-      {auth ? null : (
+      {
         <BottomAction>
           <View style={styles.actions}>
             {hasLink(i, 'accept') ? (
@@ -114,23 +119,19 @@ export function InviteAcceptScreen({ navigation, route }: ScreenProps<{ href: st
               </Button>
             ) : null}
             {hasLink(i, 'decline') ? (
-              <Button block variant="secondary" disabled={busy} onPress={() => act('decline')}>
+              <Button
+                block
+                variant="secondary"
+                disabled={busy}
+                onPress={() => act('decline')}
+              >
                 거절하기
               </Button>
             ) : null}
-            {hasLink(i, 'signup') ? (
-              <Button block onPress={() => setAuth('signup')}>
-                가입하고 시작하기
-              </Button>
-            ) : null}
-            {hasLink(i, 'login') ? (
-              <Button block variant="secondary" onPress={() => setAuth('login')}>
-                로그인하고 시작하기
-              </Button>
-            ) : null}
+            <KakaoStart from={i} onDone={inv.reload} />
           </View>
         </BottomAction>
-      )}
+      }
     </Screen>
   );
 }
@@ -157,6 +158,10 @@ const styles = StyleSheet.create({
   copy: { alignItems: 'center', gap: space[2] },
   text: { textAlign: 'center' },
   stretch: { alignSelf: 'stretch' },
-  feature: { minHeight: 56, justifyContent: 'center', paddingHorizontal: space[4] },
+  feature: {
+    minHeight: 56,
+    justifyContent: 'center',
+    paddingHorizontal: space[4],
+  },
   actions: { gap: space[3], paddingTop: space[3] },
 });

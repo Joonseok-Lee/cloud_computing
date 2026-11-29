@@ -36,3 +36,14 @@ jest.mock('./../src/native/camera', () => require('./cameraMock'));
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
+
+jest.mock('./../src/native/kakao', () => {
+  class KakaoCancelled extends Error {}
+  return {
+    __esModule: true,
+    KakaoCancelled,
+    kakaoAccessToken: jest.fn(async () => 'kakao-sdk-token'),
+  };
+});
+
+jest.mock('./../src/native/haptics', () => ({ __esModule: true, pageHaptic: jest.fn() }));

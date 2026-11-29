@@ -15,6 +15,8 @@ import {
 } from 'react-native';
 import Video from 'react-native-video';
 import { CLIP_SECONDS, motion, radius, space, type as t, useColors, useReducedMotion } from '../theme';
+import { createSwipe, type Dir } from '../gestures/swipe';
+import { pageHaptic } from '../native/haptics';
 import { Avatar } from './Avatar';
 import { ClipTime, RecordChip } from './ClipPair';
 import { hasVideo, type Clip } from './Clip';
@@ -58,7 +60,10 @@ export function ClipViewer({
   const dx = useRef(new Animated.Value(0)).current;
   const dy = useRef(new Animated.Value(0)).current;
   const pos = useRef(new Animated.Value(-index * width)).current;
-  const gesture = useRef<{ x: number; y: number; axis: 'x' | 'y' | null; dx: number; dy: number } | null>(null);
+  const swipe = useRef<ReturnType<typeof createSwipe> | null>(null);
+  const vertical = useRef<{ y: number; dy: number } | null>(null);
+  /** 지금 손가락이 끌어 둔 가로 거리 (화면에 보이는 값) */
+  const offset = useRef(0);
   const closing = useRef(false);
 
   const isReachable = (i: number) => {
@@ -72,24 +77,29 @@ export function ClipViewer({
     Animated.timing(v, { toValue: to, duration: ms(duration), easing, useNativeDriver: true }).start();
   }
 
-  function goTo(i: number) {
-    setIdx(i);
+  /** dir 쪽으로 넘어간다 (지금 손가락이 dx 만큼 끌어 둔 자리에서). 내 영상이 없으면 촬영으로. */
+  function commit(dir: Dir, from: number) {
+    pageHaptic();
+    const target = idx + dir;
+    if (!hasVideo(clips[target])) {
+      animate(dx, 0, motion.page);
+      onRecord?.();
+      return;
+    }
+    setIdx(target);
     dx.setValue(0);
-    animate(pos, -i * width, motion.page);
+    pos.setValue(-idx * width + from);
+    animate(pos, -target * width, motion.page);
   }
 
-  function step(dir: 1 | -1) {
+  function step(dir: Dir) {
     const target = idx + dir;
     if (!isReachable(target)) {
       dx.setValue(-dir * 36);
       animate(dx, 0, motion.bounce, BOUNCE);
       return;
     }
-    if (!hasVideo(clips[target])) {
-      onRecord?.();
-      return;
-    }
-    goTo(target);
+    commit(dir, 0);
   }
 
   function close() {
@@ -104,38 +114,37 @@ export function ClipViewer({
     }, ms(motion.close));
   }
 
-  function point(e: GestureResponderEvent) {
-    return { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-  }
+  const at = (e: GestureResponderEvent) => ({
+    x: e.nativeEvent.pageX,
+    y: e.nativeEvent.pageY,
+    t: e.nativeEvent.timestamp,
+  });
 
-  function release() {
-    const g = gesture.current;
-    gesture.current = null;
-    if (!g || !g.axis) {
+  function release(e: GestureResponderEvent) {
+    const p = at(e);
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) {
       return;
     }
-    if (g.axis === 'x') {
-      const target = idx + (g.dx < 0 ? 1 : -1);
-      if (isReachable(target) && Math.abs(g.dx) > width * 0.2) {
-        if (!hasVideo(clips[target])) {
-          animate(dx, 0, motion.page);
-          onRecord?.();
-          return;
-        }
-        setIdx(target);
-        dx.setValue(0);
-        pos.setValue(-idx * width + g.dx);
-        animate(pos, -target * width, motion.page);
-        return;
+    if (s.axis() === 'y') {
+      const v = vertical.current;
+      vertical.current = null;
+      if (v && v.dy > motion.dragCloseThreshold) {
+        close();
+      } else {
+        animate(dy, 0, motion.page);
       }
-      animate(dx, 0, isReachable(target) ? motion.page : motion.bounce, isReachable(target) ? SETTLE : BOUNCE);
       return;
     }
-    if (g.dy > motion.dragCloseThreshold) {
-      close();
-      return;
+    const r = s.release(p.x, p.t);
+    if (r.type === 'commit') {
+      commit(r.dir, offset.current);
+    } else if (r.type === 'bounce') {
+      animate(dx, 0, motion.bounce, BOUNCE);
+    } else if (r.type === 'settle') {
+      animate(dx, 0, motion.page);
     }
-    animate(dy, 0, motion.page);
   }
 
   const responder = {
@@ -143,30 +152,31 @@ export function ClipViewer({
     onMoveShouldSetResponder: () => true,
     onResponderTerminationRequest: () => false,
     onResponderGrant: (e: GestureResponderEvent) => {
-      const p = point(e);
-      gesture.current = { ...p, axis: null, dx: 0, dy: 0 };
+      const p = at(e);
+      const s = createSwipe({ width, canGo: dir => isReachable(idx + dir) });
+      s.start(p.x, p.t, p.y);
+      swipe.current = s;
+      vertical.current = { y: p.y, dy: 0 };
+      offset.current = 0;
     },
     onResponderMove: (e: GestureResponderEvent) => {
-      const g = gesture.current;
-      if (!g || closing.current) {
+      const s = swipe.current;
+      if (!s || closing.current) {
         return;
       }
-      const p = point(e);
-      const mx = p.x - g.x;
-      const my = p.y - g.y;
-      if (!g.axis) {
-        if (Math.abs(mx) < 8 && Math.abs(my) < 8) {
-          return;
-        }
-        g.axis = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+      const p = at(e);
+      const r = s.move(p.x, p.t, p.y);
+      if (s.axis() === 'y') {
+        const v = vertical.current!;
+        v.dy = Math.max(0, p.y - v.y);
+        dy.setValue(v.dy);
+        return;
       }
-      if (g.axis === 'x') {
-        const target = idx + (mx < 0 ? 1 : -1);
-        g.dx = isReachable(target) ? mx : mx * motion.edgeResistance;
-        dx.setValue(g.dx);
-      } else {
-        g.dy = Math.max(0, my);
-        dy.setValue(g.dy);
+      if (r.type === 'drag') {
+        offset.current = r.dx;
+        dx.setValue(r.dx);
+      } else if (r.type === 'commit') {
+        commit(r.dir, offset.current);
       }
     },
     onResponderRelease: release,
@@ -219,7 +229,7 @@ export function ClipViewer({
           ]}
         >
           {clips.map((clip, i) => (
-            <Page key={clip.who} clip={clip} width={width} active={i === idx} index={i} />
+            <Page key={clip.who} clip={clip} width={width} active={i === idx} index={i} recordable={!!onRecord} />
           ))}
         </Animated.View>
         <View pointerEvents="none" style={styles.head}>
@@ -239,7 +249,19 @@ export function ClipViewer({
   );
 }
 
-function Page({ clip, width, active, index }: { clip: Clip; width: number; active: boolean; index: number }) {
+function Page({
+  clip,
+  width,
+  active,
+  index,
+  recordable,
+}: {
+  clip: Clip;
+  width: number;
+  active: boolean;
+  index: number;
+  recordable: boolean;
+}) {
   const c = useColors();
   const has = hasVideo(clip);
   const bg = !has ? c.clipEmpty : clip.who === 'me' ? c.clipMine : c.clipPartner;
@@ -263,7 +285,7 @@ function Page({ clip, width, active, index }: { clip: Clip; width: number; activ
       {!has ? (
         <View style={styles.center}>
           <ClipTime />
-          {clip.who === 'me' ? <RecordChip /> : null}
+          {clip.who === 'me' && recordable ? <RecordChip /> : null}
         </View>
       ) : null}
     </View>

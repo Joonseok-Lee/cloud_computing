@@ -41,25 +41,22 @@ describe('받은 초대', () => {
     expect(calls.at(-1)).toMatchObject({ method: 'POST', url: expect.stringContaining('/accept') });
   });
 
-  it('로그인 전이면 초대장의 login · signup 링크로 가입하고 같은 링크를 다시 연다', async () => {
+  it('로그인 전이면 초대장의 kakao-login 링크로 시작하고 같은 링크를 다시 연다', async () => {
     const { r } = open(
       {
         [`GET ${PATH}`]: (req: { headers: Record<string, string> }) => ({
           status: 200,
           body: req.headers.Authorization ? invInvitee : invGuest,
         }),
-        'POST /api/auth/signup': () => ({ status: 201, body: token }),
+        [`POST ${invGuest._links['kakao-login'].href}`]: () => ({ status: 200, body: token }),
         'GET /api': rootSignedIn,
       },
       { signedOut: true, root: rootAnonymous },
     );
     await r;
+    expect(await screen.findByText(/아리 님이\s*일기 교환을 청했어요/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: '수락하기' })).not.toBeOnTheScreen();
-    await fireEvent.press(await screen.findByRole('button', { name: '가입하고 시작하기' }));
-    await fireEvent.changeText(screen.getByLabelText('이메일'), 'b@b.c');
-    await fireEvent.changeText(screen.getByLabelText('비밀번호'), '12345678');
-    await fireEvent.changeText(screen.getByLabelText('닉네임'), '보미');
-    await fireEvent.press(screen.getByRole('button', { name: '가입하기' }));
+    await fireEvent.press(screen.getByRole('button', { name: '카카오로 시작하기' }));
     expect(await screen.findByRole('button', { name: '수락하기' })).toBeOnTheScreen();
   });
 

@@ -14,15 +14,11 @@ function setup() {
 }
 
 describe('목 어댑터 (server/api-spec/examples)', () => {
-  it('진입점부터 링크만 따라 가입 → 교환 목록 → 오늘', async () => {
+  it('진입점부터 링크만 따라 카카오로 시작 → 교환 목록 → 오늘', async () => {
     const client = setup();
     const anon = await client.root();
     expect(anon.signedIn).toBe(false);
-    const root = await client.signIn(anon, 'signup', {
-      email: 'a@b.c',
-      password: '12345678',
-      name: '아리',
-    });
+    const root = await client.signIn(anon, 'kakao-login', { accessToken: 'kakao' });
     expect(root.signedIn).toBe(true);
     const list = await client.follow(root, 'exchanges');
     const [first] = embedded(list, 'exchanges');
@@ -33,10 +29,7 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
 
   it('오늘 일기를 쓰면 교환에서 write 가 사라진다', async () => {
     const client = setup();
-    const root = await client.signIn(await client.root(), 'login', {
-      email: 'a@b.c',
-      password: 'x',
-    });
+    const root = await client.signIn(await client.root(), 'kakao-login', { accessToken: 'k' });
     const list = await client.follow(root, 'exchanges');
     const ex = await client.follow(embedded(list, 'exchanges')[0], 'self');
     expect(hasLink(ex, 'write')).toBe(true);
@@ -48,7 +41,7 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
 
   it('영상: record → upload → ready', async () => {
     const client = setup();
-    await client.signIn(await client.root(), 'login', { email: 'a', password: 'b' });
+    await client.signIn(await client.root(), 'kakao-login', { accessToken: 'k' });
     const diary = {
       _links: { record: { href: '/api/diaries/d1/video', method: 'POST' } },
     };
@@ -65,9 +58,9 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     const client = setup();
     const share = `${ORIGIN}/api/invitations/x3X575enVqKvdupi-5DPsDPn`;
     const guest = await client.get(share);
-    expect(hasLink(guest, 'signup')).toBe(true);
+    expect(hasLink(guest, 'kakao-login')).toBe(true);
     expect(hasLink(guest, 'accept')).toBe(false);
-    await client.signIn(guest, 'login', { email: 'a', password: 'b' });
+    await client.signIn(guest, 'kakao-login', { accessToken: 'k' });
     const invitee = await client.get(share);
     expect(hasLink(invitee, 'accept')).toBe(true);
     const accepted = await client.follow(invitee, 'accept');
@@ -77,7 +70,7 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
 
   it('달력 템플릿 링크를 따라간다', async () => {
     const client = setup();
-    const root = await client.signIn(await client.root(), 'login', { email: 'a', password: 'b' });
+    const root = await client.signIn(await client.root(), 'kakao-login', { accessToken: 'k' });
     const cal = await client.follow(root, 'calendar', { params: { month: '2026-11' } });
     expect(cal.month).toBe('2026-11');
     expect(embedded(cal, 'days')).toHaveLength(2);

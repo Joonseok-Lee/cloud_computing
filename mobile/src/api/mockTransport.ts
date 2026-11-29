@@ -53,8 +53,7 @@ const ended = (status: string) => ({
 
 const routes: Array<[string, RegExp, Handler, { open?: boolean }?]> = [
   ['GET', /^\/api$/, req => ok(req.headers.Authorization ? rootSignedIn : rootAnonymous), { open: true }],
-  ['POST', /^\/api\/auth\/token$/, () => ok(token), { open: true }],
-  ['POST', /^\/api\/auth\/signup$/, () => ok(token, 201), { open: true }],
+  ['POST', /^\/api\/auth\/kakao$/, () => ok(token), { open: true }],
   ['GET', /^\/api\/me$/, () => ok(me)],
   ['GET', /^\/api\/exchanges$/, () => ok(exchanges)],
   ['GET', /^\/api\/exchanges\/[^/]+$/, (_r, _m, s) => ok(s.wrote ? exchangeDone : exchangeWrite)],

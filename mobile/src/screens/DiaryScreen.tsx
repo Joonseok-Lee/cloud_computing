@@ -3,13 +3,14 @@
  * 넘김 표시(페이지 점)는 두지 않는다. 탭 바는 숨긴다. '내 일기 쓰기'는 write 링크가 있을 때만.
  */
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { embeddedOne, hasLink } from '../api/hal';
 import { useResource, useSession } from '../api/session';
 import { Button } from '../components/Button';
 import { ClipPair } from '../components/ClipPair';
 import type { Clip } from '../components/Clip';
 import { DiaryPage } from '../components/DiaryPage';
+import { SwipePager } from '../components/SwipePager';
 import { formatDay, formatTime } from '../format';
 import type { ScreenProps } from '../navigation/types';
 import { space } from '../theme';
@@ -22,7 +23,6 @@ export function DiaryScreen({
 }: ScreenProps<{ href: string; partnerName: string }>) {
   const { href, partnerName } = route.params;
   const { client } = useSession();
-  const { width } = useWindowDimensions();
   const day = useResource(() => client.get<Day>(href), [client, href]);
   const [clips, setClips] = useState<Clip[] | null>(null);
 
@@ -60,14 +60,8 @@ export function DiaryScreen({
         <ErrorView error={day.error} onRetry={day.reload} />
       ) : d ? (
         <>
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            style={styles.pager}
-            accessibilityHint="옆으로 밀면 영상"
-          >
-            <View style={[styles.page, { width }]}>
+          <SwipePager>
+            <View style={styles.page}>
               <DiaryPage
                 date={formatDay(d.date)}
                 author={name}
@@ -76,10 +70,10 @@ export function DiaryScreen({
                 emptyText={d.isToday ? `${name} 님의 오늘 일기를 기다리고 있어요` : '이날은 일기가 없어요'}
               />
             </View>
-            <View style={[styles.page, { width }]}>
+            <View style={styles.page}>
               {shownClips ? <ClipPair clips={shownClips} /> : null}
             </View>
-          </ScrollView>
+          </SwipePager>
           {hasLink(d, 'write') ? (
             <BottomAction>
               <Button
@@ -101,6 +95,5 @@ export function DiaryScreen({
 }
 
 const styles = StyleSheet.create({
-  pager: { flex: 1 },
-  page: { paddingTop: space[3], paddingHorizontal: space[5] },
+  page: { flex: 1, paddingTop: space[3], paddingHorizontal: space[5] },
 });

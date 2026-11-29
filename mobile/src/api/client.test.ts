@@ -31,15 +31,13 @@ describe('HAL 클라이언트', () => {
   });
 
   it('링크의 method 와 본문으로 따라가고, 상대 주소는 origin 에 붙인다', async () => {
-    const { calls, transport } = recorder([{ status: 201, body: token }]);
+    const { calls, transport } = recorder([{ status: 200, body: token }]);
     const client = createClient({ origin: ORIGIN, transport, tokens: memoryTokenStore() });
-    await client.follow(rootAnonymous, 'signup', {
-      body: { email: 'a@b.c', password: '12345678', name: '아리' },
-    });
+    await client.follow(rootAnonymous, 'kakao-login', { body: { accessToken: 'kakao' } });
     expect(calls[0]).toMatchObject({
       method: 'POST',
-      url: `${ORIGIN}/api/auth/signup`,
-      body: JSON.stringify({ email: 'a@b.c', password: '12345678', name: '아리' }),
+      url: `${ORIGIN}${rootAnonymous._links['kakao-login'].href}`,
+      body: JSON.stringify({ accessToken: 'kakao' }),
     });
     expect(calls[0].headers['Content-Type']).toBe('application/json');
   });
@@ -60,10 +58,7 @@ describe('HAL 클라이언트', () => {
     ]);
     const tokens = memoryTokenStore();
     const client = createClient({ origin: ORIGIN, transport, tokens });
-    const root = await client.signIn(rootAnonymous, 'login', {
-      email: 'a@b.c',
-      password: '12345678',
-    });
+    const root = await client.signIn(rootAnonymous, 'kakao-login', { accessToken: 'kakao' });
     expect(await tokens.get()).toBe(token.accessToken);
     expect(root.signedIn).toBe(true);
     expect(calls[1].headers.Authorization).toBe(`Bearer ${token.accessToken}`);
@@ -74,9 +69,7 @@ describe('HAL 클라이언트', () => {
     const { calls, transport } = recorder([{ status: 200, body: {} }]);
     const client = createClient({ origin: ORIGIN, transport, tokens: memoryTokenStore() });
     await client.follow(exchange, 'calendar', { params: { month: '2026-10' } });
-    expect(calls[0].url).toBe(
-      `${ORIGIN}/api/exchanges/b43f49d6-4057-4854-aeb2-76b611232841/calendar?month=2026-10`,
-    );
+    expect(calls[0].url).toBe(`${ORIGIN}${exchange._links.calendar.href.replace('{?month}', '?month=2026-10')}`);
   });
 
   it('절대 주소(share)는 그대로 쓴다', async () => {

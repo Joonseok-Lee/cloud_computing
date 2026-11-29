@@ -5,9 +5,7 @@ import notifications from '../../../server/api-spec/examples/notifications.json'
 
 describe('HAL 도우미', () => {
   it('rel 로 링크를 찾고, 없으면 undefined', () => {
-    expect(link(day, 'partner')?.href).toBe(
-      '/api/diaries/7401b102-780d-4a99-ad56-98316f3dc3bf',
-    );
+    expect(link(day, 'partner')?.href).toBe(`/api/diaries/${day._embedded.partner.id}`);
     expect(link(day, 'next')).toBeUndefined();
     expect(hasLink(day, 'prev')).toBe(true);
     expect(hasLink(day, 'write')).toBe(false);
@@ -22,7 +20,7 @@ describe('HAL 도우미', () => {
   });
 
   it('_embedded 하나짜리 자원을 꺼낸다', () => {
-    expect(embeddedOne(day, 'mine')).toMatchObject({ body: '보미의 하루.' });
+    expect(embeddedOne(day, 'mine')).toMatchObject({ body: day._embedded.mine.body, mine: true });
     expect(embeddedOne(day, 'nothing')).toBeUndefined();
   });
 

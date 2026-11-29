@@ -123,8 +123,8 @@ export function createClient(opts: {
       }
     },
 
-    /** 가입·로그인 링크를 따라가 토큰을 저장하고, 로그인한 진입점을 돌려준다. */
-    async signIn(r: Linked, rel: 'login' | 'signup', body: Record<string, string>) {
+    /** 로그인 링크(kakao-login)를 따라가 토큰을 저장하고, 로그인한 진입점을 돌려준다. */
+    async signIn(r: Linked, rel: string, body: Record<string, string>) {
       const l = linkOrThrow(r, rel);
       const t = await send<Resource<{ accessToken: string }>>(l.method ?? 'POST', l.href, body);
       await tokens.set(t.accessToken);

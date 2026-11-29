@@ -14,13 +14,11 @@ jest.mock('../src/config', () => ({
 
 const settle = () => act(async () => {});
 
-test('목 어댑터로 진입점 → 로그인 → 교환 탭', async () => {
+test('목 어댑터로 진입점 → 카카오로 시작하기 → 교환 탭', async () => {
   await render(<App />);
   await settle();
   expect(await screen.findByText('일기 교환')).toBeOnTheScreen();
-  await fireEvent.changeText(screen.getByLabelText('이메일'), 'ari@diary.test');
-  await fireEvent.changeText(screen.getByLabelText('비밀번호'), '12345678');
-  await fireEvent.press(screen.getByRole('button', { name: '로그인' }));
+  await fireEvent.press(screen.getByRole('button', { name: '카카오로 시작하기' }));
   await settle();
   expect(await screen.findByText('보미', {}, { timeout: 5000 })).toBeOnTheScreen();
   expect(screen.getByRole('tab', { name: '교환' })).toBeSelected();

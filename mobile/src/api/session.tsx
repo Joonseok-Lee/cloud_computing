@@ -9,11 +9,11 @@ type Root = Resource<{ signedIn?: boolean; name?: string }>;
 
 type Session = {
   client: Client;
-  /** 지금 진입점 (로그인 전이면 login · signup 링크만) */
+  /** 지금 진입점 (로그인 전이면 kakao-login 링크만) */
   root: Root | null;
   status: 'loading' | 'signedOut' | 'signedIn' | 'error';
   reload: () => Promise<void>;
-  signIn: (from: Linked, rel: 'login' | 'signup', body: Record<string, string>) => Promise<void>;
+  signIn: (from: Linked, rel: string, body: Record<string, string>) => Promise<void>;
   signOut: () => Promise<void>;
 };
 

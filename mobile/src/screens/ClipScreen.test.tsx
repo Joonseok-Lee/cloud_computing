@@ -13,10 +13,10 @@ describe('영상 전체 화면', () => {
     );
     const video = await screen.findByTestId('viewer-video-0');
     expect(video.props.source).toEqual({
-      uri: 'https://diary.example.com/api/videos/c530f880-ad28-42ea-a97e-df15d5e9bbb3/content',
+      uri: `https://diary.example.com${dayBoth._embedded.partner._embedded.video._links.content.href}`,
       headers: { Authorization: 'Bearer test-token' },
     });
-    expect(screen.getByText('아리')).toBeOnTheScreen();
+    expect(screen.getByText(dayBoth.partner.name)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: /닫기/ })).not.toBeOnTheScreen();
   });
 });
