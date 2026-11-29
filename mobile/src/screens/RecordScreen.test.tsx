@@ -69,21 +69,6 @@ describe('영상 촬영', () => {
     expect(calls.filter(c => c.method === 'PUT')).toHaveLength(2);
   });
 
-  it('올리다 만 영상(awaiting_upload)을 넘겨받으면 그 upload 링크로 올린다', async () => {
-    const navigation = fakeNavigation();
-    const noRecord = { ...diaryMine, _links: { self: diaryMine._links.self } };
-    const { calls } = await renderScreen(
-      <RecordScreen navigation={navigation} route={{ params: { diary: noRecord as never, video: videoAwaiting as never } }} />,
-      { [`PUT ${videoAwaiting._links.upload.href}`]: () => ({ status: 200, body: videoReady }) },
-    );
-    await fireEvent.press(screen.getByRole('button', { name: '녹화 시작' }));
-    await fireEvent.press(screen.getByRole('button', { name: '녹화 멈추기' }));
-    await act(async () => {});
-    await fireEvent.press(screen.getByRole('button', { name: '완료' }));
-    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
-    expect(calls.map(c => c.method)).toEqual(['PUT']);
-  });
-
   it('녹화를 시작하지 못하면 갇히지 않고 처음으로 돌아온다', async () => {
     camera.__recorder.start.mockImplementationOnce(() => { throw new Error('카메라 없음'); });
     await renderScreen(<RecordScreen navigation={fakeNavigation()} route={{ params: { diary: diaryMine as never } }} />, {});
@@ -105,5 +90,62 @@ describe('영상 촬영', () => {
     await act(async () => {});
     await fireEvent.press(screen.getByRole('button', { name: '완료' }));
     expect(await screen.findByText('잠시 뒤에 다시 해 주세요')).toBeOnTheScreen();
+  });
+
+  it('녹화 도중 오류가 나면 멈춘 채로 두지 않고 처음으로 돌아와 알린다', async () => {
+    await renderScreen(<RecordScreen navigation={fakeNavigation()} route={{ params: { diary: diaryMine as never } }} />, {});
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 시작' }));
+    expect(screen.getByRole('button', { name: '녹화 멈추기' })).toBeOnTheScreen();
+    await act(async () => camera.__error(new Error('interrupted')));
+    expect(screen.getByRole('button', { name: '녹화 시작' })).toBeOnTheScreen();
+    expect(screen.getByText('녹화가 끊겼어요. 다시 찍어 주세요')).toBeOnTheScreen();
+  });
+
+  it('올리기 실패 뒤 다시 찍으면 앞 영상은 remove 로 지우고 새 메타데이터로 record 한다', async () => {
+    const navigation = fakeNavigation();
+    let puts = 0;
+    const { calls } = await renderScreen(
+      <RecordScreen navigation={navigation} route={{ params: { diary: diaryMine as never } }} />,
+      {
+        [`POST ${diaryMine._links.record.href}`]: () => ({ status: 201, body: videoAwaiting }),
+        [`PUT ${videoAwaiting._links.upload.href}`]: () =>
+          ++puts === 1 ? { status: 500, body: { statusCode: 500, message: '잠깐 문제' } } : { status: 200, body: videoReady },
+        [`DELETE ${videoAwaiting._links.remove.href}`]: () => ({ status: 204 }),
+        [`GET ${diaryMine._links.self.href}`]: diaryMine,
+      },
+    );
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 시작' }));
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 멈추기' }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole('button', { name: '완료' }));
+    await screen.findByText('잠깐 문제');
+    await fireEvent.press(screen.getByRole('button', { name: '다시 찍기' }));
+    camera.__recorder.stop.mockResolvedValueOnce({ path: '/tmp/clip2.mp4', durationMs: 3000 });
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 멈추기' }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole('button', { name: '완료' }));
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    expect(calls.map(c => c.method)).toEqual(['POST', 'PUT', 'DELETE', 'GET', 'POST', 'PUT']);
+    expect(JSON.parse(calls[4].body as string).durationMs).toBe(3000);
+  });
+
+  it('넘겨받은(올리다 만) 영상이 있는데 새로 찍으면 그 영상을 지우고 새로 record 한다', async () => {
+    const navigation = fakeNavigation();
+    const noRecord = { ...diaryMine, _links: { self: diaryMine._links.self } };
+    const { calls } = await renderScreen(
+      <RecordScreen navigation={navigation} route={{ params: { diary: noRecord as never, video: videoAwaiting as never } }} />,
+      {
+        [`DELETE ${videoAwaiting._links.remove.href}`]: () => ({ status: 204 }),
+        [`GET ${diaryMine._links.self.href}`]: diaryMine,
+        [`POST ${diaryMine._links.record.href}`]: () => ({ status: 201, body: videoAwaiting }),
+        [`PUT ${videoAwaiting._links.upload.href}`]: () => ({ status: 200, body: videoReady }),
+      },
+    );
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 시작' }));
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 멈추기' }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole('button', { name: '완료' }));
+    await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+    expect(calls.map(c => c.method)).toEqual(['DELETE', 'GET', 'POST', 'PUT']);
   });
 });

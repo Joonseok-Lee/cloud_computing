@@ -90,4 +90,22 @@ describe('달력', () => {
     await fireEvent.press(await screen.findByRole('button', { name: '다시 불러오기' }));
     expect(await screen.findByText(/2026년 1[01]월/)).toBeOnTheScreen();
   });
+
+  it('고른 상대의 기록이 없는 날은 다른 상대 일기를 보여 주지 않는다', async () => {
+    const two = {
+      ...exchanges,
+      total: 2,
+      _embedded: {
+        exchanges: [EX, { ...EX, id: 'other', partner: { id: 'p2', name: '서준' }, _links: { ...EX._links, calendar: { href: '/api/exchanges/other/calendar{?month}', templated: true } } }],
+      },
+    };
+    await renderScreen(<CalendarScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
+      ...base,
+      'GET /api/exchanges': two,
+      'GET /api/exchanges/other/calendar': exCalendar,
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: '서준' }));
+    await fireEvent.press(await screen.findByLabelText(/^28일/));
+    expect(await screen.findByText('이날은 일기가 없어요')).toBeOnTheScreen();
+  });
 });

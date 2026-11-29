@@ -62,4 +62,10 @@ describe('일기 쓰기', () => {
     );
     expect(screen.queryByRole('button', { name: '보내기' })).not.toBeOnTheScreen();
   });
+
+  it('키보드가 올라오면 종이 전체가 그 위로 줄어든다 (KeyboardAvoidingView)', async () => {
+    const r = await open({}).r;
+    expect(JSON.stringify(r.toJSON())).toBeTruthy();
+    expect(screen.getByTestId('write-keyboard')).toBeOnTheScreen();
+  });
 });

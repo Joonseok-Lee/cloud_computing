@@ -8,11 +8,12 @@ import Video from 'react-native-video';
 import { radius, space, type as t, useColors } from '../theme';
 import { hasVideo, type Clip } from './Clip';
 
-export function ClipPair({ clips }: { clips: Clip[] }) {
+/** visible: 이 장이 보일 때만 재생한다 (일기 첫 장을 보는 동안 영상을 받지 않게). 기본 true. */
+export function ClipPair({ clips, visible = true }: { clips: Clip[]; visible?: boolean }) {
   return (
     <View style={styles.pair}>
       {clips.map(c => (
-        <ClipFrame key={c.who} clip={c} />
+        <ClipFrame key={c.who} clip={c} visible={visible} />
       ))}
     </View>
   );
@@ -36,7 +37,7 @@ export function RecordChip() {
   );
 }
 
-function ClipFrame({ clip }: { clip: Clip }) {
+function ClipFrame({ clip, visible }: { clip: Clip; visible: boolean }) {
   const c = useColors();
   const name = clip.name;
   if (!hasVideo(clip)) {
@@ -88,7 +89,7 @@ function ClipFrame({ clip }: { clip: Clip }) {
           resizeMode="cover"
           muted
           repeat
-          paused={false}
+          paused={!visible}
           playInBackground={false}
           disableFocus
         />

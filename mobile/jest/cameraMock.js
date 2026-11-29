@@ -12,9 +12,10 @@ module.exports = {
   VIDEO_CONTENT_TYPE: 'video/mp4',
   CameraPreview: React.forwardRef((props, ref) => {
     React.useImperativeHandle(ref, () => ({
-      startRecording: async onFinished => {
+      startRecording: async (onFinished, onError) => {
         recorder.start();
         module.exports.__finish = onFinished;
+        module.exports.__error = onError;
       },
       stopRecording: async () => {
         const r = await recorder.stop();

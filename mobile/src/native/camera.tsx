@@ -19,7 +19,8 @@ export type Recording = { path: string; durationMs: number };
 export const VIDEO_CONTENT_TYPE = 'video/mp4';
 
 export type CameraPreviewHandle = {
-  startRecording: (onFinished: (r: Recording) => void) => Promise<void>;
+  /** onError: 녹화 도중 끊김 (전화, 저장 공간, 권한 등) */
+  startRecording: (onFinished: (r: Recording) => void, onError: (e: Error) => void) => Promise<void>;
   stopRecording: () => Promise<void>;
 };
 
@@ -32,7 +33,7 @@ export const CameraPreview = forwardRef<CameraPreviewHandle, Props>(
     const startedAt = useRef(0);
 
     useImperativeHandle(ref, () => ({
-      startRecording: async onFinished => {
+      startRecording: async (onFinished, onError) => {
         const r = await output.createRecorder({ maxDuration: CLIP_SECONDS });
         recorder.current = r;
         startedAt.current = Date.now();
@@ -45,7 +46,7 @@ export const CameraPreview = forwardRef<CameraPreviewHandle, Props>(
                 Math.round(r.recordedDuration * 1000) || Date.now() - startedAt.current,
               ),
             }),
-          () => {},
+          onError,
         );
       },
       stopRecording: async () => {

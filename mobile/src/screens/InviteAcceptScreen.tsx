@@ -14,19 +14,34 @@ import { SettingsGroup } from '../components/SettingsRow';
 import type { ScreenProps } from '../navigation/types';
 import { space, type as t, useColors } from '../theme';
 import { KakaoStart } from './KakaoStart';
-import { BottomAction, ErrorView, Loading, Screen, errorText } from './parts';
+import {
+  BackHeader,
+  BottomAction,
+  ErrorView,
+  Loading,
+  Screen,
+  errorText,
+} from './parts';
 
 type Invitation = Resource<{ status: string; inviter: { name: string } }>;
-
-const toExchanges = { index: 0, routes: [{ name: 'Tabs' }] };
 
 export function InviteAcceptScreen({
   navigation,
   route,
 }: ScreenProps<{ href: string }>) {
   const { href } = route.params;
-  const { client } = useSession();
+  const { client, status } = useSession();
   const c = useColors();
+  /** 나가기: 로그인했으면 교환 탭, 아니면 처음 화면 (이 화면이 첫 화면일 수 있어 뒤로가 아니라 바꿔 놓는다) */
+  const signedIn = status === 'signedIn';
+  const home = { index: 0, routes: [{ name: signedIn ? 'Tabs' : 'Auth' }] };
+  const exit = () => navigation.reset?.(home);
+  const header = (
+    <BackHeader
+      onBack={exit}
+      backLabel={signedIn ? '교환 목록으로' : '처음으로'}
+    />
+  );
   const inv = useResource(() => client.get<Invitation>(href), [client, href]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +52,7 @@ export function InviteAcceptScreen({
     setError(null);
     try {
       await client.follow(i!, rel);
-      navigation.reset?.(toExchanges);
+      navigation.reset?.({ index: 0, routes: [{ name: 'Tabs' }] });
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -47,6 +62,7 @@ export function InviteAcceptScreen({
   if (inv.loading && !i) {
     return (
       <Screen>
+        {header}
         <Loading />
       </Screen>
     );
@@ -54,6 +70,7 @@ export function InviteAcceptScreen({
   if (inv.error || !i) {
     return (
       <Screen>
+        {header}
         <ErrorView error={inv.error} onRetry={inv.reload} />
       </Screen>
     );
@@ -69,18 +86,28 @@ export function InviteAcceptScreen({
       ? '이미 시작된 일기 교환이에요'
       : '끝난 초대장이에요';
     return (
-      <Screen style={styles.center}>
-        <EmptyState
-          title={title}
-          actionLabel={hasLink(i, 'exchange') ? '교환 보기' : '교환 목록으로'}
-          onAction={() => navigation.reset?.(toExchanges)}
-        />
+      <Screen>
+        {header}
+        <View style={styles.center}>
+          <EmptyState
+            title={title}
+            actionLabel={
+              hasLink(i, 'exchange')
+                ? '교환 보기'
+                : signedIn
+                ? '교환 목록으로'
+                : '처음으로'
+            }
+            onAction={exit}
+          />
+        </View>
       </Screen>
     );
   }
 
   return (
     <Screen>
+      {header}
       <ScrollView
         contentContainerStyle={styles.main}
         keyboardShouldPersistTaps="handled"
@@ -146,13 +173,13 @@ function Feature({ label }: { label: string }) {
 }
 
 const styles = StyleSheet.create({
-  center: { justifyContent: 'center' },
+  center: { flex: 1, justifyContent: 'center' },
   main: {
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: space[6],
-    paddingTop: 96,
+    paddingTop: space[12],
     paddingHorizontal: space[5],
   },
   copy: { alignItems: 'center', gap: space[2] },

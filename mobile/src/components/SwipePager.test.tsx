@@ -80,4 +80,17 @@ describe('SwipePager (일기 두 장)', () => {
     await fireEvent.press(screen.getByRole('button', { name: '버튼' }));
     expect(onPress).toHaveBeenCalled();
   });
+
+  it('페이지 함수 자식에는 지금 보이는지를 넘겨 준다', async () => {
+    await render(
+      <SwipePager testID="pager">
+        {(visible: boolean) => <Text>{visible ? '첫 장 보임' : '첫 장 숨음'}</Text>}
+        {(visible: boolean) => <Text>{visible ? '둘째 보임' : '둘째 숨음'}</Text>}
+      </SwipePager>,
+    );
+    expect(screen.getByText('첫 장 보임')).toBeOnTheScreen();
+    expect(screen.getByText('둘째 숨음')).toBeOnTheScreen();
+    await gesture(-12, 20, 30);
+    expect(screen.getByText('둘째 보임')).toBeOnTheScreen();
+  });
 });

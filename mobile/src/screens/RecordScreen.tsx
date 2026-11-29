@@ -33,8 +33,13 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
   const [take, setTake] = useState<(Recording & { recordedAt: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const progress = useRef(new Animated.Value(0)).current;
-  /** record 로 받은(또는 넘겨받은) 올리기 전 영상. 다시 올릴 때는 이것의 upload 만 따라간다. */
-  const pending = useRef<Resource | null>(route.params.video ?? null);
+  /**
+   * record 로 받은(또는 넘겨받은) 올리기 전 영상과, 그 메타데이터가 어느 촬영본 것인지.
+   * 같은 촬영본을 다시 올릴 때만 upload 를 다시 따라가고, 새로 찍었으면 remove 로 지우고 새로 record 한다.
+   */
+  const pending = useRef<{ video: Resource; take: string | null } | null>(
+    route.params.video ? { video: route.params.video, take: null } : null,
+  );
   const canRecord = hasLink(diary, 'record') || hasLink(route.params.video, 'upload');
 
   // 권한은 화면을 열 때 한 번만 묻는다
@@ -57,13 +62,22 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
       easing: Easing.linear,
       useNativeDriver: true,
     }).start();
+    const failed = (message: string) => {
+      progress.stopAnimation();
+      progress.setValue(0);
+      setPhase('idle');
+      setError(message);
+    };
     try {
-      await camera.current?.startRecording(r => {
-        progress.stopAnimation();
-        progress.setValue(Math.min(1, r.durationMs / (CLIP_SECONDS * 1000)));
-        setTake({ ...r, recordedAt });
-        setPhase('done');
-      });
+      await camera.current?.startRecording(
+        r => {
+          progress.stopAnimation();
+          progress.setValue(Math.min(1, r.durationMs / (CLIP_SECONDS * 1000)));
+          setTake({ ...r, recordedAt });
+          setPhase('done');
+        },
+        () => failed('녹화가 끊겼어요. 다시 찍어 주세요'),
+      );
     } catch {
       progress.stopAnimation();
       progress.setValue(0);
@@ -82,12 +96,22 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
     }
     setPhase('sending');
     try {
+      let from: Resource = diary;
+      if (pending.current && pending.current.take !== take.path) {
+        // 다른 촬영본의 메타데이터 — 지우고 일기를 다시 읽어 record 링크를 받는다
+        if (hasLink(pending.current.video, 'remove')) {
+          await client.follow(pending.current.video, 'remove');
+        }
+        pending.current = null;
+        from = await client.follow(diary, 'self');
+      }
       if (!pending.current) {
-        pending.current = await client.follow(diary, 'record', {
+        const video = await client.follow(from, 'record', {
           body: { durationMs: take.durationMs, recordedAt: take.recordedAt, contentType: VIDEO_CONTENT_TYPE },
         });
+        pending.current = { video, take: take.path };
       }
-      await client.upload(pending.current, 'upload', await readFile(take.path));
+      await client.upload(pending.current.video, 'upload', await readFile(take.path));
       pending.current = null;
       navigation.goBack();
     } catch (e) {

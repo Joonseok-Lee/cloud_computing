@@ -96,7 +96,8 @@ export function CalendarScreen({ navigation }: ScreenProps) {
   const days = embedded<CalDay>(cal, 'days');
   const entryOf = (d: CalDay | undefined) => {
     const all = embedded<Entry>(d, 'exchanges');
-    return exchange ? all.find(e => e.exchangeId === exchange.id) ?? all[0] : all[0];
+    // 상대를 골랐으면 그 교환의 항목만 — 없으면 그날은 그 상대와 오간 일기가 없다
+    return exchange ? all.find(e => e.exchangeId === exchange.id) : all[0];
   };
   const marks = useMemo(() => {
     const m: Record<number, DayMark> = {};

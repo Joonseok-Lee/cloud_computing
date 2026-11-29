@@ -1,6 +1,6 @@
 /**
  * 새 교환: 내 '일기 교환 초대장' 카드를 가운데, '복사'는 링크 바로 옆, 아래 '링크 공유하기'(기기 공유 시트).
- * 보낸 초대장(pending, share 링크)이 있으면 그것을, 없으면 create 링크로 하나 만든다. 설명 문단 없음.
+ * 열 때마다 create 링크로 새 초대장을 만든다 (1:1 이라 한 사람에 한 장). 설명 문단 없음.
  */
 import React from 'react';
 import { AccessibilityInfo, Share, StyleSheet, Text, View } from 'react-native';
@@ -19,10 +19,18 @@ export function InviteScreen({ navigation }: ScreenProps) {
   const { client, root } = useSession();
   const c = useColors();
   const me = useResource(() => client.follow<{ name: string }>(root!, 'me'), [client, root]);
+  // 교환은 1:1 이라 초대장 한 장은 한 사람 몫이다 — 열 때마다 create 로 새로 만든다.
+  // (create 링크가 없을 때만 보낸 초대장 중 아직 기다리는 것을 보여 준다)
   const inv = useResource(async () => {
     const list = await client.follow(root!, 'invitations');
+    if (hasLink(list, 'create')) {
+      return client.follow<Invitation>(list, 'create');
+    }
     const sent = embedded<Invitation>(list, 'invitations').find(i => i.status === 'pending' && hasLink(i, 'share'));
-    return sent ?? (await client.follow<Invitation>(list, 'create'));
+    if (!sent) {
+      throw new Error('초대장을 만들 수 없어요');
+    }
+    return sent;
   }, [client, root]);
 
   const invitation = inv.data as Invitation | null;

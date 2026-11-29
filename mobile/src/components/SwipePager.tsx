@@ -15,6 +15,8 @@ import { createSwipe, type Dir } from '../gestures/swipe';
 import { pageHaptic } from '../native/haptics';
 import { motion, useReducedMotion } from '../theme';
 
+type Page = React.ReactNode | ((visible: boolean) => React.ReactNode);
+
 const SETTLE = Easing.bezier(0.2, 0.8, 0.2, 1);
 const BOUNCE = Easing.bezier(0.3, 1.8, 0.5, 1);
 /** 이만큼 가로로 움직이면 안쪽 버튼에서 손짓을 가져온다 */
@@ -25,11 +27,12 @@ export function SwipePager({
   onChange,
   testID,
 }: {
-  children: React.ReactNode;
+  /** 장마다 노드, 또는 (보이는지) => 노드 */
+  children: Page | Page[];
   onChange?: (index: number) => void;
   testID?: string;
 }) {
-  const pages = React.Children.toArray(children);
+  const pages = (Array.isArray(children) ? children : [children]).filter(p => p != null && p !== false);
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(Dimensions.get('window').width);
   const [index, setIndex] = useState(0);
@@ -125,7 +128,7 @@ export function SwipePager({
         {pages.map((page, i) => (
           // 두 장 모두 스크린 리더로 닿게 둔다 (손짓 말고는 넘길 길이 없으니까)
           <View key={i} style={{ width }}>
-            {page}
+            {typeof page === 'function' ? page(i === index) : page}
           </View>
         ))}
       </Animated.View>

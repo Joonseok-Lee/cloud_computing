@@ -70,9 +70,11 @@ export function DiaryScreen({
                 emptyText={d.isToday ? `${name} 님의 오늘 일기를 기다리고 있어요` : '이날은 일기가 없어요'}
               />
             </View>
-            <View style={styles.page}>
-              {shownClips ? <ClipPair clips={shownClips} /> : null}
-            </View>
+            {(visible: boolean) => (
+              <View style={styles.page}>
+                {shownClips ? <ClipPair clips={shownClips} visible={visible} /> : null}
+              </View>
+            )}
           </SwipePager>
           {hasLink(d, 'write') ? (
             <BottomAction>

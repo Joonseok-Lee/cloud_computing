@@ -1,6 +1,12 @@
 /** 일기 쓰기: 빈 종이 한 장(17줄), 안내 한 줄, 아래 '보내기'. 보내기는 write 링크가 있을 때만. */
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { hasLink, type Linked } from '../api/hal';
 import { useSession } from '../api/session';
 import { Button } from '../components/Button';
@@ -35,28 +41,55 @@ export function WriteScreen({
 
   return (
     <Screen>
-      <BackHeader title={`${partnerName} 님에게 보낼 일기`} onBack={navigation.goBack} backLabel="쓰기 닫기" />
-      <View style={styles.main}>
-        <DiaryPage date={formatDay(date)} author="나" editable value={text} onChange={setText} />
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[t.caption, styles.note, { color: error ? c.clayStrong : c.inkMuted }]}
-        >
-          {error ?? `보내면 ${partnerName} 님에게 바로 도착해요.`}
-        </Text>
-      </View>
-      {hasLink(from, 'write') ? (
-        <BottomAction>
-          <Button block disabled={!text.trim() || sending} onPress={send}>
-            보내기
-          </Button>
-        </BottomAction>
-      ) : null}
+      <BackHeader
+        title={`${partnerName} 님에게 보낼 일기`}
+        onBack={navigation.goBack}
+        backLabel="쓰기 닫기"
+      />
+      {/* 키보드가 올라오면 남은 높이에 맞춰 종이 전체가 줄어든다 (DiaryPage 가 높이에 맞춰 축소) */}
+      <KeyboardAvoidingView
+        testID="write-keyboard"
+        style={styles.fill}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.main}>
+          <DiaryPage
+            date={formatDay(date)}
+            author="나"
+            editable
+            value={text}
+            onChange={setText}
+          />
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[
+              t.caption,
+              styles.note,
+              { color: error ? c.clayStrong : c.inkMuted },
+            ]}
+          >
+            {error ?? `보내면 ${partnerName} 님에게 바로 도착해요.`}
+          </Text>
+        </View>
+        {hasLink(from, 'write') ? (
+          <BottomAction>
+            <Button block disabled={!text.trim() || sending} onPress={send}>
+              보내기
+            </Button>
+          </BottomAction>
+        ) : null}
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  main: { flex: 1, gap: space[3], paddingTop: space[3], paddingHorizontal: space[5] },
+  fill: { flex: 1 },
+  main: {
+    flex: 1,
+    gap: space[3],
+    paddingTop: space[3],
+    paddingHorizontal: space[5],
+  },
   note: { alignSelf: 'stretch' },
 });

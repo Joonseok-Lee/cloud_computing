@@ -14,22 +14,22 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 ## API — 링크만 따라간다
 
 - 명세: [`../server/api-spec`](../server/api-spec) (단일 출처).
-- 앱이 아는 주소는 [`src/config.ts`](src/config.ts) 의 `API_ORIGIN` 하나다. `GET ${API_ORIGIN}/api` 진입점에서 받은 `_links` 만 따라가고, 주소를 만들지 않는다.
+- 앱이 아는 주소는 [`app.json`](app.json) 의 `apiOrigin` 하나다 (배포한 서버의 `https://<DOMAIN>`, 도메인이 없으면 `https://<IP 점을 대시로>.sslip.io`). 빌드 전에 이 값을 바꾼다. `GET ${API_ORIGIN}/api` 진입점에서 받은 `_links` 만 따라가고, 주소를 만들지 않는다.
 - 버튼·행동은 그 링크가 있을 때만 보인다 (`write`, `record`, `accept`, `update`, `prev`/`next` …).
 - HAL 클라이언트는 한 곳: [`src/api/client.ts`](src/api/client.ts) — 링크 따라가기(`follow`), 템플릿(`{date}`, `{?month}`), Bearer 토큰(키체인), 오류(`ApiError.messages`), 401이면 토큰을 지우고 진입점부터 다시, 영상 바이트 PUT(`upload`), 재생 주소+헤더(`media`).
 - 로그인은 카카오 하나: 진입점(로그인 전)·초대장(로그인 전)의 `kakao-login` 에 카카오 SDK 의 액세스 토큰을 `{ accessToken }` 으로 보낸다. 카카오 SDK 는 [`src/native/kakao.ts`](src/native/kakao.ts) 한 곳에서만 쓴다.
-- 서버 없이 개발: 개발 빌드는 `USE_MOCK`(기본 `__DEV__`)이면 [`src/api/mockTransport.ts`](src/api/mockTransport.ts) 가 `server/api-spec/examples/*.json` 그대로 응답한다. 실제 서버에 붙이려면 `USE_MOCK = false`. 릴리스 번들에는 목이 들어가지 않는다.
+- 서버 없이 화면만 보기: `app.json` 의 `useMock` 을 `true` 로 하면 개발 빌드에서만 [`src/api/mockTransport.ts`](src/api/mockTransport.ts) 가 `server/api-spec/examples/*.json` 그대로 응답한다. 기본은 `false`(실제 서버). 릴리스 번들에는 목이 들어가지 않는다.
 
 ## 빌드 값 (저장소에 두지 않는다)
 
 | 이름 | 뜻 | 넣는 곳 |
 |---|---|---|
 | `KAKAO_APP_KEY` | 카카오 디벨로퍼스의 **네이티브 앱 키** | Android: `./gradlew … -PKAKAO_APP_KEY=…` 또는 환경 변수. iOS: Xcode 빌드 설정 `KAKAO_APP_KEY` (예: `xcodebuild … KAKAO_APP_KEY=…`) |
-| `API_HOST` | 초대 링크를 앱으로 여는 호스트. `src/config.ts` 의 `API_ORIGIN` 과 같아야 한다 | Android `-PAPI_HOST=…`, iOS 빌드 설정 `API_HOST` (기본 `diary.example.com`) |
+| `API_HOST` | 초대 링크를 앱으로 여는 호스트 | Android 는 `app.json` 의 `apiOrigin` 에서 읽는다. iOS 는 빌드 설정 `API_HOST` — `app.json` 과 다르면 `src/config.test.ts` 가 실패한다 |
 
 앱 ID 는 iOS 번들 ID · Android applicationId 모두 `kr.ilgigyohwan.app` 이다 (카카오 디벨로퍼스에도 이 값으로 등록). 배포하지 않고 유료 개발자 계정으로 실기기에 바로 빌드해 쓴다 (`npm run ios -- --device`, `npm run android -- --device`). 카카오 로그인이 되려면 `KAKAO_APP_KEY` 를 넣고, 카카오 디벨로퍼스 앱에 iOS 번들 ID · Android 패키지명·키 해시를 등록한다.
 
-초대 링크를 앱으로 바로 열려면(유니버설 링크·앱 링크) 서버(그 호스트)에 `/.well-known/apple-app-site-association` 과 `/.well-known/assetlinks.json` 이 있어야 한다. iOS 는 Associated Domains(`applinks:$(API_HOST)`, `ios/DiaryExchange/DiaryExchange.entitlements`)가 기본으로 켜져 있어 유료 계정의 프로비저닝이 필요하다. 앱은 `API_ORIGIN` 의 `/api/invitations/…` 링크만 받고, 토큰은 `API_ORIGIN` 으로 가는 요청에만 붙인다.
+초대 링크를 앱으로 바로 열려면(유니버설 링크·앱 링크) 서버(그 호스트)에 `/.well-known/apple-app-site-association` 과 `/.well-known/assetlinks.json` 이 있어야 한다. iOS 는 Associated Domains(`applinks:$(API_HOST)`, `ios/DiaryExchange/DiaryExchange.entitlements`)가 기본으로 켜져 있어 유료 계정의 프로비저닝이 필요하다. 앱은 `apiOrigin` 의 `/api/invitations/…` 링크만 받고, 토큰은 `apiOrigin` 으로 가는 요청에만 붙인다.
 
 ## 좌우 넘김
 

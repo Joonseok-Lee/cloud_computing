@@ -51,4 +51,11 @@ describe('ClipPair', () => {
     expect(screen.queryByText('눌러서 촬영')).not.toBeOnTheScreen();
     expect(screen.getByText('00:00')).toBeOnTheScreen();
   });
+
+  it('보이지 않을 때(visible=false)는 영상을 멈춰 둔다', async () => {
+    await render(
+      <ClipPair visible={false} clips={[{ who: 'partner', name: '하린', postedAt: '15:48', source: { uri: 'v' } }]} />,
+    );
+    expect(screen.getByTestId('clip-video-partner').props.paused).toBe(true);
+  });
 });

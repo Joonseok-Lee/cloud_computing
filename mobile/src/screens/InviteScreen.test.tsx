@@ -11,16 +11,17 @@ import me from '../../../server/api-spec/examples/me.json';
 const SHARE = invInviter._links.share.href;
 
 describe('새 교환 (초대장)', () => {
-  it('보낸 초대장이 있으면 그 링크를 쓴다: 내 아바타, "일기 교환 초대장", 링크 옆 복사, 아래 링크 공유하기', async () => {
+  it('열 때마다 create 로 새 초대장을 만든다 (1:1 이라 한 사람에 한 장): 내 아바타, "일기 교환 초대장", 링크 옆 복사', async () => {
     const navigation = fakeNavigation();
     const { calls } = await renderScreen(<InviteScreen navigation={navigation} route={{ params: undefined }} />, {
       'GET /api/invitations': invitations,
+      'POST /api/invitations': () => ({ status: 201, body: invInviter }),
       'GET /api/me': me,
     });
     expect(await screen.findByText('일기 교환 초대장')).toBeOnTheScreen();
     expect(screen.getByText(SHARE.replace(/^https?:\/\//, ''))).toBeOnTheScreen();
     expect(screen.getByRole('image', { name: '아리' })).toBeOnTheScreen();
-    expect(calls.some(c => c.method === 'POST')).toBe(false);
+    expect(calls.filter(c => c.method === 'POST')).toHaveLength(1);
     expect(screen.queryByText(/청했어요/)).not.toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: '복사' }));
@@ -31,6 +32,7 @@ describe('새 교환 (초대장)', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await renderScreen(<InviteScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
       'GET /api/invitations': invitations,
+      'POST /api/invitations': () => ({ status: 201, body: invInviter }),
       'GET /api/me': me,
     });
     await fireEvent.press(await screen.findByRole('button', { name: '링크 공유하기' }));

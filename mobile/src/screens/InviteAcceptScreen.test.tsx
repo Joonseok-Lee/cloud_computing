@@ -72,4 +72,18 @@ describe('받은 초대', () => {
     await fireEvent.press(await screen.findByRole('button', { name: '교환 보기' }));
     expect(navigation.reset).toHaveBeenCalled();
   });
+
+  it('뒤로 가기로 교환 목록에 돌아갈 수 있다', async () => {
+    const { navigation, r } = open({ [`GET ${PATH}`]: invInvitee });
+    await r;
+    await fireEvent.press(await screen.findByRole('button', { name: '교환 목록으로' }));
+    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Tabs' }] });
+  });
+
+  it('링크가 잘못돼도(404) 나갈 수 있고, 로그인 전이면 처음 화면으로', async () => {
+    const { navigation, r } = open({}, { signedOut: true, root: rootAnonymous });
+    await r;
+    await fireEvent.press(await screen.findByRole('button', { name: '처음으로' }));
+    expect(navigation.reset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'Auth' }] });
+  });
 });
