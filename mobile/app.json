@@ -1,6 +1,6 @@
 {
   "name": "DiaryExchange",
   "displayName": "DiaryExchange",
-  "apiOrigin": "https://diary.example.com",
+  "apiOrigin": "https://3-37-2-0.sslip.io",
   "useMock": false
 }
