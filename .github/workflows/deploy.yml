@@ -1,0 +1,203 @@
+name: deploy
+
+# main 에 서버·관리자 웹·배포 파일이 바뀌면:
+#   테스트 → 이미지 빌드·GHCR 푸시 → SSH 로 VM 준비(bootstrap.sh) → 띄우기(deploy.sh) → HTTPS 헬스 체크
+# VM 에 직접 들어갈 일은 없다. Docker 가 없으면 bootstrap.sh 가 깔고, 인증서는 Caddy 가 받는다.
+#
+# 저장소 Settings → Secrets and variables → Actions
+#   secrets  VM_HOST         VM 공인 IP 또는 호스트 이름          (없으면 이미지까지만 만들고 배포는 건너뜀)
+#            VM_USER         SSH 사용자 (ubuntu 등, 비밀번호 없는 sudo 가능)
+#            VM_SSH_KEY      그 사용자로 들어가는 개인 키 전체
+#            VM_SSH_PORT     (선택) 기본 22
+#            VM_KNOWN_HOSTS  (선택) ssh-keyscan 결과. 없으면 첫 접속 때 호스트 키를 받아 둔다
+#   vars     DOMAIN          (선택) 이 VM 을 가리키는 도메인. 없으면 <IP>.sslip.io
+#            IMAGE_PLATFORMS (선택) 기본 linux/amd64. ARM VM 이면 linux/arm64
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "admin/**"
+      - "deploy/**"
+      - ".github/workflows/deploy.yml"
+      - ".github/workflows/server-ci.yml"
+      - ".github/workflows/admin-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 배포는 한 번에 하나씩, 진행 중인 배포는 끊지 않는다
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  server-ci:
+    uses: ./.github/workflows/server-ci.yml
+
+  admin-ci:
+    uses: ./.github/workflows/admin-ci.yml
+
+  images:
+    name: 이미지 (${{ matrix.name }})
+    needs: [server-ci, admin-ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: diary-server
+            context: server
+            file: server/Dockerfile
+          - name: diary-web
+            context: .
+            file: deploy/web.Dockerfile
+    steps:
+      - uses: actions/checkout@v5
+      - name: 이름 정하기
+        run: |
+          echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+        if: contains(vars.IMAGE_PLATFORMS, 'arm64')
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+          push: true
+          tags: |
+            ghcr.io/${{ env.OWNER }}/${{ matrix.name }}:${{ env.TAG }}
+            ghcr.io/${{ env.OWNER }}/${{ matrix.name }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  vm:
+    name: VM 배포
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: production
+      url: ${{ steps.target.outputs.url }}
+    env:
+      VM_HOST: ${{ secrets.VM_HOST }}
+      VM_USER: ${{ secrets.VM_USER }}
+      VM_PORT: ${{ secrets.VM_SSH_PORT || '22' }}
+      VM_DIR: diary
+    steps:
+      - name: 배포 대상 확인
+        id: target
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          DOMAIN_VAR: ${{ vars.DOMAIN }}
+        run: |
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$VM_SSH_KEY" ]; then
+            echo "::notice title=배포 건너뜀::VM_HOST · VM_USER · VM_SSH_KEY 시크릿을 넣으면 여기서 VM 에 배포해요. 이미지는 GHCR 에 올라갔어요."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          domain="$DOMAIN_VAR"
+          if [ -z "$domain" ]; then
+            if printf '%s' "$VM_HOST" | grep -Eq '^[0-9]+(\.[0-9]+){3}$'; then
+              domain="${VM_HOST//./-}.sslip.io"
+            else
+              domain="$VM_HOST"
+            fi
+          fi
+          if ! printf '%s' "$domain" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'; then
+            echo "::error::DOMAIN 모양이 이상해요: $domain"
+            exit 1
+          fi
+          echo "DOMAIN=$domain" >> "$GITHUB_ENV"
+          echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "url=https://$domain/admin/" >> "$GITHUB_OUTPUT"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+        if: steps.target.outputs.ready == 'true'
+        with:
+          sparse-checkout: deploy
+
+      - name: SSH 준비
+        if: steps.target.outputs.ready == 'true'
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm
+          chmod 600 ~/.ssh/vm
+          if [ -n "$VM_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            check=yes
+          else
+            check=accept-new
+          fi
+          cat > ~/.ssh/config <<CONF
+          Host vm
+            HostName $VM_HOST
+            User $VM_USER
+            Port $VM_PORT
+            IdentityFile ~/.ssh/vm
+            IdentitiesOnly yes
+            StrictHostKeyChecking $check
+            ServerAliveInterval 15
+            ConnectTimeout 20
+          CONF
+          ssh vm true
+
+      - name: 배포 파일 보내기
+        if: steps.target.outputs.ready == 'true'
+        run: |
+          ssh vm "mkdir -p ~/$VM_DIR"
+          scp deploy/docker-compose.yml deploy/bootstrap.sh deploy/deploy.sh "vm:$VM_DIR/"
+
+      - name: VM 준비 (Docker 없으면 설치)
+        if: steps.target.outputs.ready == 'true'
+        run: ssh vm "bash ~/$VM_DIR/bootstrap.sh"
+
+      - name: 띄우기
+        if: steps.target.outputs.ready == 'true'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 토큰은 명령줄이 아니라 표준 입력으로 넘긴다
+          printf '%s' "$REGISTRY_TOKEN" | ssh vm \
+            "OWNER=$OWNER IMAGE_TAG=$TAG DOMAIN=$DOMAIN REGISTRY_USER=$GITHUB_ACTOR bash ~/$VM_DIR/deploy.sh"
+
+      - name: HTTPS 헬스 체크
+        if: steps.target.outputs.ready == 'true'
+        run: |
+          # 첫 배포는 인증서 발급 때문에 조금 걸린다
+          curl -fsS --retry 30 --retry-delay 5 --retry-all-errors --max-time 10 "https://$DOMAIN/api/health"
+          echo
+          echo "### 배포 완료" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 관리자 웹: https://$DOMAIN/admin/" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: https://$DOMAIN/api/health" >> "$GITHUB_STEP_SUMMARY"
+          echo "- 이미지: \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 실패하면 VM 상태 남기기
+        if: failure() && steps.target.outputs.ready == 'true'
+        run: ssh vm "cd ~/$VM_DIR && (docker compose ps; docker compose logs --tail=100) 2>/dev/null || (sudo docker compose ps; sudo docker compose logs --tail=100)"
+
+      - name: 키 지우기
+        if: always()
+        run: rm -f ~/.ssh/vm

@@ -1,0 +1,45 @@
+name: 버그
+description: 의도와 다르게 동작하는 것
+title: "fix: "
+labels: ["type:fix"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 영역
+      multiple: true
+      options:
+        - 모바일 앱 (iOS)
+        - 모바일 앱 (Android)
+        - 서버
+        - 관리자 웹
+        - 배포·CI
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 순서
+      placeholder: |
+        1. 교환 목록에서 하린을 누른다
+        2. 오른쪽으로 민다
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 것
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제로 일어난 것
+      description: 스크린샷·로그가 있으면 같이.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 환경
+      placeholder: iPhone 16 / iOS 26.1 / 앱 0.1.0 (커밋 sha)

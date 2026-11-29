@@ -1,0 +1,36 @@
+name: pr-check
+
+# PR 제목은 squash 커밋 메시지가 된다 — 커밋 규칙과 같은 모양이어야 한다.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  convention:
+    name: 제목 · 이슈 연결
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: 확인
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          fail=0
+          if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|chore|docs|test|refactor|perf|ci|build|style)\(#[0-9]+\): .+'; then
+            echo "::error title=PR 제목::'<type>(#<이슈>): <내용>' 모양이어야 해요. 지금: $TITLE"
+            fail=1
+          fi
+          if ! printf '%s' "$BODY" | grep -Eiq '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+'; then
+            echo "::error title=이슈 연결::본문에 'Closes #<이슈>' 가 있어야 해요."
+            fail=1
+          fi
+          if ! printf '%s' "$BRANCH" | grep -Eq '^(feat|fix|chore|docs|test|refactor|perf|ci|build|style)/[0-9]+-.+'; then
+            echo "::warning title=브랜치 이름::'<type>/<이슈>-<설명>' 을 권장해요. 지금: $BRANCH"
+          fi
+          exit $fail

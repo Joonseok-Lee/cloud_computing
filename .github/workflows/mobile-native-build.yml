@@ -1,0 +1,87 @@
+name: mobile-native-build
+
+# 네이티브 빌드는 무거워서 로컬이 아니라 여기서 확인한다 (시뮬레이터·에뮬레이터를 로컬에서 띄우지 않는다).
+# 네이티브 쪽이 바뀐 PR, 태그, 그리고 손으로 돌릴 때만.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "mobile/android/**"
+      - "mobile/ios/**"
+      - "mobile/package.json"
+      - "mobile/package-lock.json"
+      - "mobile/Gemfile"
+      - ".github/workflows/mobile-native-build.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-native-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android (release APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: ./gradlew assembleRelease --no-daemon
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
+
+  ios:
+    name: iOS (서명 없이 빌드)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: mobile
+      - run: npm ci
+      - run: bundle exec pod install
+        working-directory: mobile/ios
+      - name: xcodebuild
+        working-directory: mobile/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace DiaryExchange.xcworkspace \
+            -scheme DiaryExchange \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 200
