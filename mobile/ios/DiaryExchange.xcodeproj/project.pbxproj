@@ -9,13 +9,14 @@
 /* Begin PBXBuildFile section */
 		0C80B921A6F3F58F76C31292 /* libPods-DiaryExchange.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-DiaryExchange.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		4257F65B555892345C7915A5 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		73E8768122C4808EEEE45FC2 /* Pretendard-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
-		C2EA5339D5087C4689F5AA4C /* Pretendard-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */; };
-		73E8768122C4808EEEE45FC2 /* Pretendard-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */; };
 		8F3622F39273395C8611FE4C /* Pretendard-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = A1FA5AC9C28A347CB3C46A29 /* Pretendard-SemiBold.otf */; };
 		987691E7A2556F3D9A76EA29 /* Pretendard-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 7A96332EF9806ABB5312C646 /* Pretendard-Bold.otf */; };
+		C2EA5339D5087C4689F5AA4C /* Pretendard-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,13 +29,13 @@
 		5DCACB8F33CDC322A6C60F78 /* libPods-DiaryExchange.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-DiaryExchange.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = DiaryExchange/AppDelegate.swift; sourceTree = "<group>"; };
 		761780EE2CA45674006654EF /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = DiaryExchange/SceneDelegate.swift; sourceTree = "<group>"; };
+		7A96332EF9806ABB5312C646 /* Pretendard-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Pretendard-Bold.otf"; path = "../assets/app/fonts/Pretendard-Bold.otf"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = DiaryExchange/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-Regular.otf; path = ../assets/app/fonts/Pretendard-Regular.otf; sourceTree = "<group>"; };
-		E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-Medium.otf; path = ../assets/app/fonts/Pretendard-Medium.otf; sourceTree = "<group>"; };
-		A1FA5AC9C28A347CB3C46A29 /* Pretendard-SemiBold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-SemiBold.otf; path = ../assets/app/fonts/Pretendard-SemiBold.otf; sourceTree = "<group>"; };
-		7A96332EF9806ABB5312C646 /* Pretendard-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = Pretendard-Bold.otf; path = ../assets/app/fonts/Pretendard-Bold.otf; sourceTree = "<group>"; };
 		86B3BC083DF59791BE56CFAE /* DiaryExchange.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = DiaryExchange.entitlements; path = DiaryExchange/DiaryExchange.entitlements; sourceTree = "<group>"; };
+		A1FA5AC9C28A347CB3C46A29 /* Pretendard-SemiBold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Pretendard-SemiBold.otf"; path = "../assets/app/fonts/Pretendard-SemiBold.otf"; sourceTree = "<group>"; };
+		BE17AEE62F2768B4106DF0F3 /* Pretendard-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Pretendard-Regular.otf"; path = "../assets/app/fonts/Pretendard-Regular.otf"; sourceTree = "<group>"; };
+		E3B336203DF50CEE0994FEC4 /* Pretendard-Medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "Pretendard-Medium.otf"; path = "../assets/app/fonts/Pretendard-Medium.otf"; sourceTree = "<group>"; };
+		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -180,6 +181,7 @@
 				73E8768122C4808EEEE45FC2 /* Pretendard-Medium.otf in Resources */,
 				8F3622F39273395C8611FE4C /* Pretendard-SemiBold.otf in Resources */,
 				987691E7A2556F3D9A76EA29 /* Pretendard-Bold.otf in Resources */,
+				4257F65B555892345C7915A5 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -277,20 +279,22 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 3B4392A12AC88292D35C810B /* Pods-DiaryExchange.debug.xcconfig */;
 			buildSettings = {
+				API_HOST = "3-37-2-0.sslip.io";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = DiaryExchange/DiaryExchange.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_BITCODE = NO;
-				API_HOST = 3-37-2-0.sslip.io;
-				CODE_SIGN_ENTITLEMENTS = DiaryExchange/DiaryExchange.entitlements;
 				INFOPLIST_FILE = DiaryExchange/Info.plist;
-				KAKAO_APP_KEY = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				KAKAO_APP_ID = 1671569;
+				KAKAO_APP_KEY = 6c4cff72f8522f730037ae56d6d925a5;
+				KAKA_ADMIN_KEY = d114180ce97bfe7ddd8944288e5e8aa9;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -310,19 +314,21 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 5709B34CF0A7D63546082F79 /* Pods-DiaryExchange.release.xcconfig */;
 			buildSettings = {
+				API_HOST = "3-37-2-0.sslip.io";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 1;
-				API_HOST = 3-37-2-0.sslip.io;
 				CODE_SIGN_ENTITLEMENTS = DiaryExchange/DiaryExchange.entitlements;
+				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = DiaryExchange/Info.plist;
-				KAKAO_APP_KEY = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				KAKAO_APP_ID = 1671569;
+				KAKAO_APP_KEY = 6c4cff72f8522f730037ae56d6d925a5;
+				KAKA_ADMIN_KEY = d114180ce97bfe7ddd8944288e5e8aa9;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 0.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -398,6 +404,10 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
 					"-DFOLLY_NO_CONFIG",
@@ -405,8 +415,13 @@
 					"-DFOLLY_USE_LIBCPP=1",
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
 				);
+				PODFILE_DIR = "$(SRCROOT)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				USE_HERMES = true;
 			};
 			name = Debug;
 		};
@@ -463,6 +478,10 @@
 					"\"$(inherited)\"",
 				);
 				MTL_ENABLE_DEBUG_INFO = NO;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
 					"-DFOLLY_NO_CONFIG",
@@ -470,8 +489,12 @@
 					"-DFOLLY_USE_LIBCPP=1",
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
 				);
+				PODFILE_DIR = "$(SRCROOT)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
