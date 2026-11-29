@@ -22,6 +22,12 @@ WORKDIR /app
 COPY --from=build /app/package*.json ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# 시작할 때 적용하는 마이그레이션
+COPY --from=build /app/drizzle ./drizzle
+# Swagger UI(/api/docs)가 읽는 명세
+COPY --from=build /app/api-spec ./api-spec
+# 영상 볼륨이 node 사용자 것으로 붙도록 미리 만들어 둔다
+RUN mkdir -p /app/data/uploads && chown -R node:node /app/data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \

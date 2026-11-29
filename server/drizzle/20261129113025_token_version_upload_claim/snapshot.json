@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a282ea3e-ad51-4722-a155-eddc0659310c",
+  "prevIds": [
+    "b7656e40-060f-42ff-b3f5-b07c433453ac"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "token_version"
+      ],
+      "writes": [
+        "s|col|public.users.token_version",
+        "n|col|public.users.token_version",
+        "e|col|public.users.token_version"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "upload_started_at"
+      ],
+      "writes": [
+        "s|col|public.videos.upload_started_at",
+        "n|col|public.videos.upload_started_at",
+        "e|col|public.videos.upload_started_at"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "token_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "upload_started_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

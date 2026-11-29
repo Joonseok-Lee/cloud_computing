@@ -1,11 +1,12 @@
 name: deploy
 
-# main 에 서버·관리자 웹·배포 파일이 바뀌면:
+# main 에 서버·웹·배포 파일이 바뀌면:
 #   테스트 → 이미지 빌드·GHCR 푸시 → SSH 로 VM 준비(bootstrap.sh) → 띄우기(deploy.sh) → HTTPS 헬스 체크
 # VM 에 직접 들어갈 일은 없다. Docker 가 없으면 bootstrap.sh 가 깔고, 인증서는 Caddy 가 받는다.
 #
 # 저장소 Settings → Secrets and variables → Actions
-#   secrets  VM_HOST         VM 공인 IP 또는 호스트 이름          (없으면 이미지까지만 만들고 배포는 건너뜀)
+#   secrets  KAKAO_ADMIN_KEY 카카오 Admin 키 (연결 끊기 콜백 확인용)
+#            VM_HOST         VM 공인 IP 또는 호스트 이름          (없으면 이미지까지만 만들고 배포는 건너뜀)
 #            VM_USER         SSH 사용자 (ubuntu 등, 비밀번호 없는 sudo 가능)
 #            VM_SSH_KEY      그 사용자로 들어가는 개인 키 전체
 #            VM_SSH_PORT     (선택) 기본 22
@@ -13,6 +14,7 @@ name: deploy
 #   vars     DOMAIN          (선택) 이 VM 을 가리키는 도메인. 없으면 <IP>.sslip.io
 # VM 배포는 main 에서만 한다 (수동 실행으로 다른 브랜치를 고르면 이미지 검증까지만).
 #            IMAGE_PLATFORMS (선택) 기본 linux/amd64. ARM VM 이면 linux/arm64
+#            KAKAO_APP_ID    카카오 디벨로퍼스 앱의 앱 ID (숫자). 카카오 로그인에 필요
 on:
   push:
     branches: [main]
@@ -137,7 +139,7 @@ jobs:
           echo "DOMAIN=$domain" >> "$GITHUB_ENV"
           echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
           echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-          echo "url=https://$domain/admin/" >> "$GITHUB_OUTPUT"
+          echo "url=https://$domain/api/health" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v5
@@ -195,10 +197,17 @@ jobs:
         if: steps.target.outputs.ready == 'true'
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KAKAO_APP_ID: ${{ vars.KAKAO_APP_ID }}
+          KAKAO_ADMIN_KEY: ${{ secrets.KAKAO_ADMIN_KEY }}
         run: |
-          # 토큰은 명령줄이 아니라 표준 입력으로 넘긴다
-          printf '%s' "$REGISTRY_TOKEN" | ssh vm \
-            "OWNER=$OWNER IMAGE_TAG=$TAG DOMAIN=$DOMAIN REGISTRY_USER=$GITHUB_ACTOR bash ~/$VM_DIR/deploy.sh"
+          # 값은 명령줄이 아니라 표준 입력으로 (레지스트리 토큰, KAKAO_APP_ID, KAKAO_ADMIN_KEY 한 줄씩).
+          # 명령줄 값은 단순한 글자만 받는다 — 원격 로그인 셸이 무엇이든(bash·dash) 그대로 읽힌다.
+          # 레지스트리 사용자는 GITHUB_TOKEN 이면 아무 값이나 되므로 고정값 (봇 이름의 [ ] 를 피한다)
+          for v in "$OWNER" "$TAG" "$DOMAIN"; do
+            [[ "$v" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::배포 값에 쓸 수 없는 글자가 있어요: $v"; exit 1; }
+          done
+          printf '%s\n%s\n%s\n' "$REGISTRY_TOKEN" "$KAKAO_APP_ID" "$KAKAO_ADMIN_KEY" | ssh vm \
+            "OWNER=$(printf %q "$OWNER") IMAGE_TAG=$(printf %q "$TAG") DOMAIN=$(printf %q "$DOMAIN") REGISTRY_USER=x-access-token bash ~/$VM_DIR/deploy.sh"
 
       - name: HTTPS 헬스 체크
         if: steps.target.outputs.ready == 'true'
@@ -207,7 +216,6 @@ jobs:
           curl -fsS --retry 30 --retry-delay 5 --retry-all-errors --max-time 10 "https://$DOMAIN/api/health"
           echo
           echo "### 배포 완료" >> "$GITHUB_STEP_SUMMARY"
-          echo "- 관리자 웹: https://$DOMAIN/admin/" >> "$GITHUB_STEP_SUMMARY"
           echo "- API: https://$DOMAIN/api/health" >> "$GITHUB_STEP_SUMMARY"
           echo "- 이미지: \`$TAG\`" >> "$GITHUB_STEP_SUMMARY"
 

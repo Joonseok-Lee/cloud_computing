@@ -1,0 +1,57 @@
+{
+  "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
+  "date": "2026-11-28",
+  "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
+  "lines": 3,
+  "isMine": false,
+  "author": {
+    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "name": "아리"
+  },
+  "createdAt": "2026-11-29T11:33:28.999Z",
+  "updatedAt": "2026-11-29T11:33:28.999Z",
+  "_links": {
+    "self": {
+      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "title": "아리님의 2026-11-28 일기"
+    },
+    "exchange": {
+      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "title": "교환"
+    },
+    "day": {
+      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "title": "그 날 두 사람의 일기"
+    },
+    "video": {
+      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "title": "영상"
+    }
+  },
+  "_embedded": {
+    "video": {
+      "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+      "status": "ready",
+      "durationMs": 4800,
+      "recordedAt": "2026-11-28T05:07:00.000Z",
+      "time": "14:07",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+          "title": "영상"
+        },
+        "diary": {
+          "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+          "title": "이 영상이 붙은 일기"
+        },
+        "content": {
+          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
+        }
+      }
+    }
+  }
+}

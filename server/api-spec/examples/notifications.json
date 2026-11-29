@@ -1,0 +1,41 @@
+{
+  "total": 2,
+  "_links": {
+    "self": {
+      "href": "/api/notifications",
+      "title": "내 알림 (최근 50개)"
+    },
+    "settings": {
+      "href": "/api/settings",
+      "title": "알림 설정"
+    }
+  },
+  "_embedded": {
+    "notifications": [
+      {
+        "id": "0dea33c8-c931-49df-b54c-18e4977a8f75",
+        "type": "partner-diary",
+        "message": "보미님이 오늘 일기를 보냈어요",
+        "createdAt": "2026-11-29T11:33:29.039Z",
+        "_links": {
+          "target": {
+            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+            "title": "알림이 가리키는 곳"
+          }
+        }
+      },
+      {
+        "id": "ccecf7f8-8b6f-443f-abb2-6f90b10db4c2",
+        "type": "invitation-accepted",
+        "message": "보미님이 일기 교환 초대를 수락했어요",
+        "createdAt": "2026-11-29T11:33:28.983Z",
+        "_links": {
+          "target": {
+            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+            "title": "알림이 가리키는 곳"
+          }
+        }
+      }
+    ]
+  }
+}

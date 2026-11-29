@@ -1,0 +1,79 @@
+{
+  "month": "2026-11",
+  "_links": {
+    "self": {
+      "href": "/api/calendar?month=2026-11",
+      "title": "2026-11 달력"
+    },
+    "prev": {
+      "href": "/api/calendar?month=2026-10",
+      "title": "지난달"
+    },
+    "next": {
+      "href": "/api/calendar?month=2026-12",
+      "title": "다음 달"
+    }
+  },
+  "_embedded": {
+    "days": [
+      {
+        "date": "2026-11-28",
+        "state": "both",
+        "_links": {},
+        "_embedded": {
+          "exchanges": [
+            {
+              "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+              "partner": {
+                "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+                "name": "아리"
+              },
+              "mineSent": true,
+              "partnerSent": true,
+              "state": "both",
+              "_links": {
+                "day": {
+                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+                  "title": "2026-11-28 아리님과의 일기"
+                },
+                "exchange": {
+                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+                  "title": "교환"
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "date": "2026-11-29",
+        "state": "one",
+        "_links": {},
+        "_embedded": {
+          "exchanges": [
+            {
+              "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+              "partner": {
+                "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+                "name": "아리"
+              },
+              "mineSent": false,
+              "partnerSent": true,
+              "state": "one",
+              "_links": {
+                "day": {
+                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-29",
+                  "title": "2026-11-29 아리님과의 일기"
+                },
+                "exchange": {
+                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+                  "title": "교환"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

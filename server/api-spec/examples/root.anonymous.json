@@ -1,0 +1,15 @@
+{
+  "name": "일기 교환 API",
+  "signedIn": false,
+  "_links": {
+    "self": {
+      "href": "/api",
+      "title": "진입점"
+    },
+    "kakao-login": {
+      "href": "/api/auth/kakao",
+      "method": "POST",
+      "title": "카카오로 시작하기 — { accessToken: 카카오 SDK 의 액세스 토큰 } → accessToken (처음이면 가입)"
+    }
+  }
+}

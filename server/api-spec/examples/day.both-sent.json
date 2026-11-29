@@ -1,0 +1,129 @@
+{
+  "date": "2026-11-28",
+  "isToday": true,
+  "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+  "partner": {
+    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "name": "아리"
+  },
+  "mineSent": true,
+  "partnerSent": true,
+  "_links": {
+    "self": {
+      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "title": "2026-11-28 두 사람의 일기"
+    },
+    "exchange": {
+      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "title": "교환"
+    },
+    "prev": {
+      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-27",
+      "title": "전날"
+    },
+    "my-diary": {
+      "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+      "title": "내 일기"
+    },
+    "partner-diary": {
+      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "title": "아리님이 보낸 일기"
+    }
+  },
+  "_embedded": {
+    "my-diary": {
+      "id": "97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+      "date": "2026-11-28",
+      "body": "보미의 하루.",
+      "lines": 1,
+      "isMine": true,
+      "author": {
+        "id": "a60043bc-c6aa-4c85-ad7f-f0d023e620ab",
+        "name": "보미"
+      },
+      "createdAt": "2026-11-29T11:33:29.039Z",
+      "updatedAt": "2026-11-29T11:33:29.039Z",
+      "_links": {
+        "self": {
+          "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+          "title": "보미님의 2026-11-28 일기"
+        },
+        "exchange": {
+          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+          "title": "교환"
+        },
+        "day": {
+          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+          "title": "그 날 두 사람의 일기"
+        },
+        "edit": {
+          "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+          "method": "PATCH",
+          "title": "오늘 일기 고치기"
+        },
+        "record": {
+          "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299/video",
+          "method": "POST",
+          "title": "5초 영상 붙이기"
+        }
+      }
+    },
+    "partner-diary": {
+      "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
+      "date": "2026-11-28",
+      "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
+      "lines": 3,
+      "isMine": false,
+      "author": {
+        "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+        "name": "아리"
+      },
+      "createdAt": "2026-11-29T11:33:28.999Z",
+      "updatedAt": "2026-11-29T11:33:28.999Z",
+      "_links": {
+        "self": {
+          "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+          "title": "아리님의 2026-11-28 일기"
+        },
+        "exchange": {
+          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+          "title": "교환"
+        },
+        "day": {
+          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+          "title": "그 날 두 사람의 일기"
+        },
+        "video": {
+          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+          "title": "영상"
+        }
+      },
+      "_embedded": {
+        "video": {
+          "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+          "status": "ready",
+          "durationMs": 4800,
+          "recordedAt": "2026-11-28T05:07:00.000Z",
+          "time": "14:07",
+          "contentType": "video/mp4",
+          "size": 4,
+          "_links": {
+            "self": {
+              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+              "title": "영상"
+            },
+            "diary": {
+              "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+              "title": "이 영상이 붙은 일기"
+            },
+            "content": {
+              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+              "title": "영상 재생",
+              "type": "video/mp4"
+            }
+          }
+        }
+      }
+    }
+  }
+}

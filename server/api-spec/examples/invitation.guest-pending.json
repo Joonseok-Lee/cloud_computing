@@ -1,0 +1,22 @@
+{
+  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "title": "일기 교환 초대장",
+  "status": "pending",
+  "inviter": {
+    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "name": "아리"
+  },
+  "createdAt": "2026-11-29T11:33:28.965Z",
+  "respondedAt": null,
+  "_links": {
+    "self": {
+      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "title": "아리님의 일기 교환 초대장"
+    },
+    "kakao-login": {
+      "href": "/api/auth/kakao",
+      "method": "POST",
+      "title": "카카오로 시작하고 이 링크를 다시 열기"
+    }
+  }
+}

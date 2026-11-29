@@ -1,126 +1,60 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# server — 일기 교환 API (HATEOAS · HAL)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS 12 · Drizzle(Postgres) · `@nestjs/authentication`(Bearer JWT).
+**API 명세서는 따로 없다.** 클라이언트는 진입점 `GET /api` 하나만 알고, 응답의 `_links` 만 따라간다.
+이 문서는 그 링크들의 뜻(rel)과 "언제 링크가 있고 없는지"를 적은 것이다.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 실행
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
-
-```bash
-$ npm install
+```sh
+npm ci
+npm run start:dev            # DATABASE_URL 이 없으면 메모리 PGlite 로 뜬다 (Docker 필요 없음)
+DATABASE_URL=pglite:./data/db npm run start:dev   # 껐다 켜도 남는 로컬 DB
+npm run lint && npm test && npm run test:e2e && npm run build
 ```
 
-## Compile and run the project
+| 환경 변수 | 뜻 | 기본 |
+|---|---|---|
+| `DATABASE_URL` | `postgres://…` · `memory:` · `pglite:<폴더>` | 개발: `memory:`, 운영: 필수 |
+| `JWT_SECRET` | 토큰 서명 키, 32바이트 이상 | 개발: 고정 개발용 값, 운영: 필수 |
+| `JWT_TTL` | 토큰 수명 (`30d`, `12h` …) | `30d` |
+| `PUBLIC_URL` | 초대장 공유 링크의 앞부분 (`https://diary.example.com`) | 요청 Host |
+| `KAKAO_APP_ID` | 카카오 디벨로퍼스 앱의 **앱 ID**(숫자). 앱이 보낸 카카오 토큰이 이 앱 것인지 확인한다. 없으면 `kakao-login` 이 503 | 없음 |
+| `KAKAO_ADMIN_KEY` | 카카오 앱의 **Admin 키**. 카카오가 '연결 끊기' 콜백(`POST /api/auth/kakao/unlink`)을 부를 때 맞춰 본다. 콜백 URL 은 카카오 디벨로퍼스 → 카카오 로그인 → 연결 끊기 알림에 등록 | 없음 (콜백 401) |
+| `KAKAO_API_BASE` | 카카오 API 주소 | `https://kapi.kakao.com` |
+| `UPLOAD_LIMIT` | 영상 붙이기·올리기: 사용자마다 10분에 | `20` |
+| `AUTH_IP_LIMIT` | `kakao-login` 제한: IP 마다 1분에 | `60` |
+| `TRUST_PROXY` | Express `trust proxy` (Caddy 뒤에서 실제 IP) | `loopback, linklocal, uniquelocal` |
+| `VIDEO_MAX_BYTES` | 영상 파일 한도 | 30MB |
+| `APP_TIMEZONE` | '오늘'과 영상 `HH:mm` 의 기준 | `Asia/Seoul` |
+| `UPLOAD_DIR` | 영상 파일을 두는 폴더 | `./data/uploads` |
+| `MIGRATIONS_DIR` | 마이그레이션 폴더 | `./drizzle` |
 
-```bash
-# development
-$ npm run start
+마이그레이션은 서버가 시작할 때 `drizzle/` 을 적용한다. 스키마(`src/db/schema.ts`)를 바꾸면
+`npm run db:generate -- --name=<무엇>` 으로 만들고, SQL 을 읽어 본 뒤 커밋한다.
+e2e 테스트는 메모리 PGlite(진짜 Postgres 를 WASM 으로)로 돌아서 로컬 Docker 가 필요 없다.
+e2e 의 모든 응답은 `api-spec/openapi.yaml` 스키마로 검사한다(`test/support/spec.ts`). 명세에 없는 경로·상태나 모양이 다른 응답은 테스트가 깨진다.
+`test/api-spec.spec.ts` 는 `api-spec/examples/*.json` 이 스키마에 맞는지 본다.
 
-# watch mode
-$ npm run start:dev
+## API
 
-# production mode
-$ npm run start:prod
-```
+명세는 [`api-spec/`](api-spec/) 에 있다.
+- [`api-spec/README.md`](api-spec/README.md): 흐름, rel 목록, 상태별 링크 표, 화면별 예시
+- [`api-spec/openapi.yaml`](api-spec/openapi.yaml): OpenAPI 3.1
+- `api-spec/examples/*.json`: 목 응답
 
-## Run tests
+Swagger UI 는 로컬 개발 서버의 `/api/docs` 에 있다. 데코레이터로 만들지 않고 `api-spec/openapi.yaml` 을 그대로 띄운다(`SWAGGER=off` 로 끈다).
 
-```bash
-# unit tests
-$ npm run test
+명세가 단일 출처다. 구현이 명세와 다르면 명세를 먼저 고친다.
 
-# e2e tests
-$ npm run test:e2e
+## 코드 지도
 
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+| 곳 | 하는 일 |
+|---|---|
+| `src/hal/hal.ts` | HAL 빌더 `hal(props).link().action().when().embed()` — 모든 링크는 이것으로만 단다 |
+| `src/hal/hal.interceptor.ts` | `HalResource` 를 `application/hal+json` 으로 내보낸다 (전역) |
+| `src/hal/routes.ts` | 모든 주소. 서버도 주소는 여기서만 만든다 |
+| `src/*/representations.ts`, 각 컨트롤러의 `*Resource()` | 상태에 따라 링크를 다는 곳 |
+| `src/db/schema.ts`, `drizzle/` | 테이블과 마이그레이션 |
+| `src/auth/` | 카카오 로그인 · Bearer 검증 |
+| `test/support/app.ts` | 메모리 PGlite 로 앱을 띄우고, 링크만 따라가는 테스트 클라이언트 |

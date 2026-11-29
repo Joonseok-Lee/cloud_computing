@@ -20,3 +20,6 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# 저장소에 두지 않는 운영 전용 파일
+private/
