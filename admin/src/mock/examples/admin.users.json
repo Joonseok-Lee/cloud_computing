@@ -1,0 +1,68 @@
+{
+  "total": 3,
+  "page": 1,
+  "pages": 1,
+  "_links": {
+    "self": {
+      "href": "/api/admin/users?page=1",
+      "title": "전체 사용자 1/1쪽"
+    },
+    "admin": {
+      "href": "/api/admin",
+      "title": "관리자"
+    }
+  },
+  "_embedded": {
+    "users": [
+      {
+        "id": "1d9f5c84-85fb-4abb-8b5c-139349060538",
+        "email": null,
+        "name": "운영자",
+        "role": "admin",
+        "createdAt": "2026-11-29T11:02:49.071Z",
+        "_links": {
+          "self": {
+            "href": "/api/admin/users/1d9f5c84-85fb-4abb-8b5c-139349060538",
+            "title": "운영자 (null)"
+          }
+        }
+      },
+      {
+        "id": "729be844-ccd8-4351-800d-a03a5f67125e",
+        "email": null,
+        "name": "아리",
+        "role": "user",
+        "createdAt": "2026-11-29T11:02:49.097Z",
+        "_links": {
+          "self": {
+            "href": "/api/admin/users/729be844-ccd8-4351-800d-a03a5f67125e",
+            "title": "아리 (null)"
+          },
+          "send-diary": {
+            "href": "/api/admin/users/729be844-ccd8-4351-800d-a03a5f67125e/diaries",
+            "method": "POST",
+            "title": "초대 없이 바로 오늘 일기 보내기"
+          }
+        }
+      },
+      {
+        "id": "c3beda5f-e825-4da1-9d90-10dfedddc07b",
+        "email": "bomi@kakao.example",
+        "name": "보미",
+        "role": "user",
+        "createdAt": "2026-11-29T11:02:49.103Z",
+        "_links": {
+          "self": {
+            "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b",
+            "title": "보미 (bomi@kakao.example)"
+          },
+          "send-diary": {
+            "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b/diaries",
+            "method": "POST",
+            "title": "초대 없이 바로 오늘 일기 보내기"
+          }
+        }
+      }
+    ]
+  }
+}

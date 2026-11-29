@@ -1,0 +1,18 @@
+{
+  "id": "c3beda5f-e825-4da1-9d90-10dfedddc07b",
+  "email": "bomi@kakao.example",
+  "name": "보미",
+  "role": "user",
+  "createdAt": "2026-11-29T11:02:49.103Z",
+  "_links": {
+    "self": {
+      "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b",
+      "title": "보미 (bomi@kakao.example)"
+    },
+    "send-diary": {
+      "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b/diaries",
+      "method": "POST",
+      "title": "초대 없이 바로 오늘 일기 보내기"
+    }
+  }
+}

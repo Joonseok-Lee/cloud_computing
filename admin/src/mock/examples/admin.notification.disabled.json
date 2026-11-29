@@ -1,0 +1,16 @@
+{
+  "type": "invitation-declined",
+  "title": "내 초대를 상대가 거절했을 때",
+  "enabled": false,
+  "_links": {
+    "self": {
+      "href": "/api/admin/notifications/invitation-declined",
+      "title": "내 초대를 상대가 거절했을 때"
+    },
+    "enable": {
+      "href": "/api/admin/notifications/invitation-declined/enable",
+      "method": "POST",
+      "title": "이 알림 보내기"
+    }
+  }
+}

@@ -5,7 +5,7 @@ Vite + React + TypeScript. 배포에서는 Caddy 가 `https://<도메인>/admin/
 ## 명령
 
 ```sh
-npm run dev      # 목 어댑터로 띄운다 — 서버 없이 server/api-spec/examples/*.json 으로 동작
+npm run dev      # 목 어댑터로 띄운다 — 서버 없이 캡처한 예시 JSON 으로 동작
 npm run dev:api  # 실제 서버. /api 를 localhost:3000 (server 의 npm run start:dev) 으로 넘긴다
 npm run lint && npm test && npm run build
 ```
@@ -28,7 +28,7 @@ npm run lint && npm test && npm run build
 
 - `src/hal/client.ts` — API 를 부르는 유일한 곳. 진입점 `GET /api` 에서 시작해 `_links` 만 따라간다.
   버튼은 링크가 있을 때만 그린다 (`hasLink`). 401 이면 토큰을 지우고 토큰 넣는 화면으로 돌아간다.
-- `src/mock/transport.ts` — 서버 대신 `server/api-spec/examples/*.json` 을 돌려주는 목. 개발(`npm run dev`)과 테스트에서 쓴다.
+- `src/mock/transport.ts` — 서버 대신 예시 JSON 을 돌려주는 목. 사용자 API 는 `server/api-spec/examples/`, 관리자 API 는 `src/mock/examples/`. 개발(`npm run dev`)과 테스트에서 쓴다.
   배포 빌드에는 들어가지 않는다.
 - `src/design-system/` — 디자인 시스템(`window.Ilgi`) 의 `tokens.css` · `bundle.css` · `bundle.js` · Pretendard 를 그대로 복사했다.
   고치지 말고 디자인 시스템에서 다시 받는다. 화면은 이 컴포넌트와 토큰만 쓴다 (`src/admin.css` 는 배치만).

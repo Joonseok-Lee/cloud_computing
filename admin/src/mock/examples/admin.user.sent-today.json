@@ -1,0 +1,17 @@
+{
+  "id": "c3beda5f-e825-4da1-9d90-10dfedddc07b",
+  "email": "bomi@kakao.example",
+  "name": "보미",
+  "role": "user",
+  "createdAt": "2026-11-29T11:02:49.103Z",
+  "_links": {
+    "self": {
+      "href": "/api/admin/users/c3beda5f-e825-4da1-9d90-10dfedddc07b",
+      "title": "보미 (bomi@kakao.example)"
+    },
+    "exchange": {
+      "href": "/api/exchanges/cfb128f3-3462-4296-991f-d9288bf84fb1",
+      "title": "이 사용자와의 교환"
+    }
+  }
+}

@@ -1,17 +1,18 @@
 // 목 어댑터 — 서버 없이 개발·테스트할 때 쓴다 (npm run dev, npm test).
-// 응답은 server/api-spec/examples/*.json (실제 서버를 링크로 따라가며 캡처한 것) 을 그대로 쓰고,
+// 응답은 실제 서버를 링크로 따라가며 캡처한 예시 JSON 을 그대로 쓰고,
 // 보내기·켜고 끄기처럼 상태가 바뀌는 곳만 그 예시를 바탕으로 고쳐서 돌려준다.
 // 이 파일은 '서버 역할' 이라 주소를 안다. 화면 코드는 여전히 링크만 따라간다.
 import type { HalRequest, HalResponse, Resource, Transport } from '../hal/client'
 
-const files = import.meta.glob<Resource>('../../../server/api-spec/examples/*.json', {
-  eager: true,
-  import: 'default',
-})
+// 사용자 API 예시는 공개 명세(server/api-spec/examples), 관리자 API 예시는 공개 명세에 없어 여기(./examples) 둔다.
+const files = {
+  ...import.meta.glob<Resource>('../../../server/api-spec/examples/*.json', { eager: true, import: 'default' }),
+  ...import.meta.glob<Resource>('./examples/*.json', { eager: true, import: 'default' }),
+}
 
 function example(name: string): Resource {
   const entry = Object.entries(files).find(([path]) => path.endsWith(`/${name}.json`))
-  if (!entry) throw new Error(`examples/${name}.json 이 없어요`)
+  if (!entry) throw new Error(`예시 ${name}.json 이 없어요`)
   return structuredClone(entry[1])
 }
 

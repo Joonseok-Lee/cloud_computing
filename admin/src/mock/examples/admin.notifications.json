@@ -1,0 +1,65 @@
+{
+  "count": 3,
+  "_links": {
+    "self": {
+      "href": "/api/admin/notifications",
+      "title": "보낼 알림 고르기"
+    },
+    "admin": {
+      "href": "/api/admin",
+      "title": "관리자"
+    }
+  },
+  "_embedded": {
+    "notifications": [
+      {
+        "type": "partner-diary",
+        "title": "상대가 일기를 보냈을 때",
+        "enabled": true,
+        "_links": {
+          "self": {
+            "href": "/api/admin/notifications/partner-diary",
+            "title": "상대가 일기를 보냈을 때"
+          },
+          "disable": {
+            "href": "/api/admin/notifications/partner-diary/disable",
+            "method": "POST",
+            "title": "이 알림 보내지 않기"
+          }
+        }
+      },
+      {
+        "type": "invitation-accepted",
+        "title": "내 초대를 상대가 수락했을 때",
+        "enabled": true,
+        "_links": {
+          "self": {
+            "href": "/api/admin/notifications/invitation-accepted",
+            "title": "내 초대를 상대가 수락했을 때"
+          },
+          "disable": {
+            "href": "/api/admin/notifications/invitation-accepted/disable",
+            "method": "POST",
+            "title": "이 알림 보내지 않기"
+          }
+        }
+      },
+      {
+        "type": "invitation-declined",
+        "title": "내 초대를 상대가 거절했을 때",
+        "enabled": true,
+        "_links": {
+          "self": {
+            "href": "/api/admin/notifications/invitation-declined",
+            "title": "내 초대를 상대가 거절했을 때"
+          },
+          "disable": {
+            "href": "/api/admin/notifications/invitation-declined/disable",
+            "method": "POST",
+            "title": "이 알림 보내지 않기"
+          }
+        }
+      }
+    ]
+  }
+}
