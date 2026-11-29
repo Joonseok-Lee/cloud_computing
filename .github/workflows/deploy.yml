@@ -9,8 +9,9 @@ name: deploy
 #            VM_USER         SSH 사용자 (ubuntu 등, 비밀번호 없는 sudo 가능)
 #            VM_SSH_KEY      그 사용자로 들어가는 개인 키 전체
 #            VM_SSH_PORT     (선택) 기본 22
-#            VM_KNOWN_HOSTS  (선택) ssh-keyscan 결과. 없으면 첫 접속 때 호스트 키를 받아 둔다
+#            VM_KNOWN_HOSTS  ssh-keyscan -p <포트> <호스트> 결과. 없으면 키를 보여 주고 멈춘다 (가짜 서버에 토큰을 넘기지 않게)
 #   vars     DOMAIN          (선택) 이 VM 을 가리키는 도메인. 없으면 <IP>.sslip.io
+# VM 배포는 main 에서만 한다 (수동 실행으로 다른 브랜치를 고르면 이미지 검증까지만).
 #            IMAGE_PLATFORMS (선택) 기본 linux/amd64. ARM VM 이면 linux/arm64
 on:
   push:
@@ -22,6 +23,8 @@ on:
       - ".github/workflows/deploy.yml"
       - ".github/workflows/server-ci.yml"
       - ".github/workflows/admin-ci.yml"
+      - ".dockerignore"
+      - ".nvmrc"
   workflow_dispatch:
 
 permissions:
@@ -78,7 +81,7 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ env.OWNER }}/${{ matrix.name }}:${{ env.TAG }}
-            ghcr.io/${{ env.OWNER }}/${{ matrix.name }}:latest
+            ${{ github.ref == 'refs/heads/main' && format('ghcr.io/{0}/{1}:latest', env.OWNER, matrix.name) || '' }}
           labels: |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -88,6 +91,7 @@ jobs:
   vm:
     name: VM 배포
     needs: images
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -113,18 +117,23 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          domain="$DOMAIN_VAR"
+          trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
+          host=$(trim "$VM_HOST")
+          domain=$(trim "$DOMAIN_VAR")
           if [ -z "$domain" ]; then
-            if printf '%s' "$VM_HOST" | grep -Eq '^[0-9]+(\.[0-9]+){3}$'; then
-              domain="${VM_HOST//./-}.sslip.io"
-            else
-              domain="$VM_HOST"
+            ip="$host"
+            if ! [[ $ip =~ ^[0-9]+(\.[0-9]+){3}$ ]]; then
+              # 클라우드 기본 호스트 이름(ec2-….amazonaws.com 등)은 인증서를 못 받는다 → IP 로 sslip.io
+              ip=$(getent ahostsv4 "$host" | awk 'NR==1 {print $1}')
+              [ -n "$ip" ] || { echo "::error::VM_HOST($host)의 IP 를 찾지 못했어요. DOMAIN 변수를 넣어 주세요"; exit 1; }
             fi
+            domain="${ip//./-}.sslip.io"
           fi
-          if ! printf '%s' "$domain" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'; then
+          if ! [[ $domain =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; then
             echo "::error::DOMAIN 모양이 이상해요: $domain"
             exit 1
           fi
+          echo "VM_HOST=$host" >> "$GITHUB_ENV"
           echo "DOMAIN=$domain" >> "$GITHUB_ENV"
           echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
           echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
@@ -145,12 +154,12 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/vm
           chmod 600 ~/.ssh/vm
-          if [ -n "$VM_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
-            check=yes
-          else
-            check=accept-new
+          if [ -z "$VM_KNOWN_HOSTS" ]; then
+            echo "::error title=VM_KNOWN_HOSTS 없음::러너는 매번 새로 떠서 호스트 키를 기억하지 못해요. 아래가 지금 보이는 키예요 — 클라우드 콘솔의 VM 키 지문과 같은지 확인하고 시크릿 VM_KNOWN_HOSTS 에 그대로 넣으세요."
+            ssh-keyscan -p "$VM_PORT" "$VM_HOST" 2>/dev/null || true
+            exit 1
           fi
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
           cat > ~/.ssh/config <<CONF
           Host vm
             HostName $VM_HOST
@@ -158,7 +167,7 @@ jobs:
             Port $VM_PORT
             IdentityFile ~/.ssh/vm
             IdentitiesOnly yes
-            StrictHostKeyChecking $check
+            StrictHostKeyChecking yes
             ServerAliveInterval 15
             ConnectTimeout 20
           CONF
@@ -172,7 +181,15 @@ jobs:
 
       - name: VM 준비 (Docker 없으면 설치)
         if: steps.target.outputs.ready == 'true'
-        run: ssh vm "bash ~/$VM_DIR/bootstrap.sh"
+        env:
+          PLATFORMS: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+        run: |
+          ssh vm "bash ~/$VM_DIR/bootstrap.sh" | tee bootstrap.log
+          arch=$(sed -n 's/^ARCH=//p' bootstrap.log | tail -1)
+          if [[ ",$PLATFORMS," != *",linux/$arch,"* ]]; then
+            echo "::error title=아키텍처 불일치::VM 은 $arch 인데 이미지는 $PLATFORMS 로 만들었어요. 변수 IMAGE_PLATFORMS 를 linux/$arch 로 넣어 주세요."
+            exit 1
+          fi
 
       - name: 띄우기
         if: steps.target.outputs.ready == 'true'

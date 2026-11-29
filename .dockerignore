@@ -4,5 +4,5 @@
 **/dist
 mobile
 server
-.env
-.env.*
+**/.env
+**/.env.*

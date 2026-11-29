@@ -11,7 +11,7 @@ permissions:
 jobs:
   convention:
     name: 제목 · 이슈 연결
-    if: github.actor != 'dependabot[bot]'
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

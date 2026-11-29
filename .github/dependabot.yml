@@ -30,6 +30,9 @@ updates:
   - package-ecosystem: docker
     directories: ["/server", "/deploy"]
     schedule: { interval: weekly, day: monday }
+  - package-ecosystem: docker-compose
+    directory: /deploy
+    schedule: { interval: weekly, day: monday }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly, day: monday }

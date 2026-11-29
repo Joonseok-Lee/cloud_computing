@@ -45,9 +45,9 @@ VM 에 SSH 로 들어갈 일은 없다. 클라우드 콘솔과 GitHub 설정만 
    | Secret | `VM_USER` | `ubuntu` (AWS·GCP Ubuntu 기본), `azureuser` 등 |
    | Secret | `VM_SSH_KEY` | `~/.ssh/diary-deploy` 개인 키 파일 내용 전체 |
    | Secret | `VM_SSH_PORT` | (선택) 22 가 아니면 |
-   | Secret | `VM_KNOWN_HOSTS` | (선택) `ssh-keyscan <IP>` 결과. 없으면 첫 접속 때 받아 둔다 |
+   | Secret | `VM_KNOWN_HOSTS` | VM 호스트 키. `ssh-keyscan -p <포트> <IP>` 결과 전체. 비워 두면 첫 배포가 지금 보이는 키를 로그에 찍고 멈추니, 콘솔의 키 지문과 맞는지 보고 넣는다 |
    | Variable | `DOMAIN` | (선택) 산 도메인. A 레코드를 VM IP로 먼저 연결한다 |
-   | Variable | `IMAGE_PLATFORMS` | (선택) ARM VM(Oracle Ampere, AWS Graviton)이면 `linux/arm64` |
+   | Variable | `IMAGE_PLATFORMS` | (선택) ARM VM(Oracle Ampere, AWS Graviton)이면 `linux/arm64`. 틀리면 배포가 VM 아키텍처를 알려 주고 멈춘다 |
 
    `DOMAIN` 이 없으면 `<IP 점을 대시로>.sslip.io` 를 쓴다. 예를 들어 `203.0.113.10` 은 `https://203-0-113-10.sslip.io` 가 된다. 이 이름도 Let's Encrypt 정식 인증서를 받는다.
 
@@ -61,7 +61,7 @@ VM 에 SSH 로 들어갈 일은 없다. 클라우드 콘솔과 GitHub 설정만 
    - GHCR 토큰은 표준 입력으로만 넘기고, 받은 뒤 바로 로그아웃한다.
 4. `https://<DOMAIN>/api/health` 가 `{"status":"ok"}` 를 줄 때까지 확인한다. 첫 배포는 인증서 발급 때문에 1분쯤 걸린다.
 
-시크릿이 아직 없으면 2단계까지만 하고 배포는 건너뛴다. 실패로 치지 않는다.
+시크릿이 아직 없으면 2단계까지만 하고 배포는 건너뛴다. 실패로 치지 않는다. VM 배포와 `:latest` 태그는 `main` 에서만 한다.
 
 ## 되돌리기
 
