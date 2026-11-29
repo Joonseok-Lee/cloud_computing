@@ -30,6 +30,7 @@ export type Nav = {
   goBack: () => void;
   reset?: (state: object) => void;
   addListener?: (event: 'focus', cb: () => void) => () => void;
+  setOptions?: (options: { gestureEnabled?: boolean }) => void;
 };
 
 export type ScreenProps<P = undefined> = { navigation: Nav; route: { params: P } };

@@ -35,7 +35,10 @@ export function DiaryScreen({
 
   // 쓰기·촬영에서 돌아오면 다시 읽는다
   const reloadDay = day.reload;
-  useEffect(() => navigation.addListener?.('focus', () => reloadDay()), [navigation, reloadDay]);
+  useEffect(
+    () => navigation.addListener?.('focus', () => reloadDay()),
+    [navigation, reloadDay],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -85,8 +88,13 @@ export function DiaryScreen({
         </>
       ) : d ? (
         // 머리·종이·아래 버튼까지 화면 전체가 넘김 영역
+        // 한 번 밀면 한 번만: 첫 장에서 오른쪽 = 교환 목록, 영상 장에서 오른쪽 = 일기 장 (화면 뒤로가기는 꺼 둠)
         <SwipePager
           testID="diary-pager"
+          onBack={navigation.goBack}
+          onBackGestureChange={enabled =>
+            navigation.setOptions?.({ gestureEnabled: enabled })
+          }
           header={header}
           footer={
             <BottomAction>

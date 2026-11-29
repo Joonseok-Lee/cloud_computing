@@ -143,4 +143,25 @@ describe('일기 상세', () => {
     expect(pager).toContainElement(screen.getByRole('button', { name: '내 일기 쓰기' }));
     expect(pager).toContainElement(screen.getByText('11월 28일 토요일'));
   });
+
+  it('영상 장에 있는 동안은 화면 뒤로가기 제스처를 끄고, 첫 장에서 오른쪽으로 밀면 교환 목록으로', async () => {
+    const { navigation, r } = open(dayBoth);
+    await r;
+    const pager = await screen.findByTestId('diary-pager');
+    const ev = (x: number, t: number) => ({ nativeEvent: { pageX: x, pageY: 400, timestamp: t, touches: [], changedTouches: [] } });
+    const swipe = async (dx: number) => {
+      await fireEvent(pager, 'touchStart', ev(200, 0));
+      await fireEvent(pager, 'responderGrant', ev(200, 0));
+      await fireEvent(pager, 'responderMove', ev(200 + dx, 20));
+      await fireEvent(pager, 'responderRelease', ev(200 + dx, 30));
+    };
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+    await swipe(-12);
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: false });
+    await swipe(12);
+    expect(navigation.goBack).not.toHaveBeenCalled();
+    expect(navigation.setOptions).toHaveBeenLastCalledWith({ gestureEnabled: true });
+    await swipe(12);
+    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+  });
 });
