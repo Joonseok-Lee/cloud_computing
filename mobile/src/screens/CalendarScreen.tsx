@@ -2,7 +2,7 @@
  * 달력 탭. 제목 없이 (상대가 여럿이면) 상대 고르기 → 한 달 도장 → 날짜를 누르면 그날 상대가 보낸 일기.
  * 둘 다 보낸 날 초록(both), 한쪽만 노랑(one), 없는 날 표시 없음. 달 넘김은 prev · next 링크로만.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { embedded, embeddedOne, hasLink, type Resource } from '../api/hal';
@@ -42,31 +42,55 @@ export function CalendarScreen({ navigation }: ScreenProps) {
   const [cal, setCal] = useState<Calendar | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [selected, setSelected] = useState<number | undefined>();
+  const [busy, setBusy] = useState(false);
+  /** 마지막 요청의 응답만 쓴다 (상대를 바꾸거나 빠르게 넘길 때 늦게 온 응답이 덮지 않게) */
+  const seq = useRef(0);
+  /** 오류에서 '다시 불러오기' 했을 때 다시 읽을 곳: 마지막으로 시도한 달 (없으면 이번 달) */
+  const retry = useRef<(() => Promise<Calendar>) | null>(null);
+
+  function cancelLoads() {
+    seq.current++;
+  }
+
+  async function load(fetch: () => Promise<Calendar>) {
+    const n = ++seq.current;
+    retry.current = fetch;
+    setError(null);
+    setBusy(true);
+    try {
+      const r = await fetch();
+      if (n === seq.current) {
+        setCal(r);
+      }
+    } catch (e) {
+      if (n === seq.current) {
+        setError(e);
+      }
+    } finally {
+      if (n === seq.current) {
+        setBusy(false);
+      }
+    }
+  }
 
   // 이 교환(또는 전체)의 이번 달
   useEffect(() => {
     if (!list.data) {
       return;
     }
-    let alive = true;
     setSelected(undefined);
     const from = exchange ?? root!;
-    client
-      .follow<{ month: string }>(from, 'calendar')
-      .then(r => alive && setCal(r))
-      .catch(e => alive && setError(e));
-    return () => {
-      alive = false;
-    };
+    load(() => client.follow<{ month: string }>(from, 'calendar') as Promise<Calendar>);
+    return cancelLoads;
   }, [client, root, list.data, exchange]);
 
-  async function move(rel: 'prev' | 'next') {
-    setSelected(undefined);
-    try {
-      setCal(await client.follow<{ month: string }>(cal!, rel));
-    } catch (e) {
-      setError(e);
+  function move(rel: 'prev' | 'next') {
+    if (busy || !cal) {
+      return;
     }
+    setSelected(undefined);
+    const from = cal;
+    load(() => client.follow<{ month: string }>(from, rel) as Promise<Calendar>);
   }
 
   const days = embedded<CalDay>(cal, 'days');
@@ -93,7 +117,16 @@ export function CalendarScreen({ navigation }: ScreenProps) {
   if (list.error || error) {
     return (
       <Screen>
-        <ErrorView error={list.error ?? error} onRetry={list.reload} />
+        <ErrorView
+          error={list.error ?? error}
+          onRetry={() => {
+            if (list.error) {
+              list.reload();
+            } else if (retry.current) {
+              load(retry.current);
+            }
+          }}
+        />
       </Screen>
     );
   }

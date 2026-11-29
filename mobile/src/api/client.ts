@@ -55,7 +55,17 @@ export function createClient(opts: {
   const resolve = (href: string) =>
     /^https?:\/\//i.test(href) ? href : `${origin.replace(/\/$/, '')}${href}`;
 
-  async function authHeaders(): Promise<Record<string, string>> {
+  const base = origin.replace(/\/$/, '').toLowerCase();
+  /** 토큰은 우리 서버(origin)로 가는 요청에만 붙인다 — 남의 주소로 열린 링크에 새지 않게 */
+  const ours = (url: string) => {
+    const u = url.toLowerCase();
+    return u === base || u.startsWith(`${base}/`) || u.startsWith(`${base}?`);
+  };
+
+  async function authHeaders(url?: string): Promise<Record<string, string>> {
+    if (url !== undefined && !ours(url)) {
+      return {};
+    }
     const t = await tokens.get();
     return t ? { Authorization: `Bearer ${t}` } : {};
   }
@@ -66,9 +76,10 @@ export function createClient(opts: {
     body?: unknown,
     contentType?: string,
   ): Promise<T> {
+    const url = resolve(href);
     const headers: Record<string, string> = {
       Accept: 'application/hal+json, application/json',
-      ...(await authHeaders()),
+      ...(await authHeaders(url)),
     };
     let payload: unknown;
     if (body !== undefined) {
@@ -80,7 +91,7 @@ export function createClient(opts: {
         payload = JSON.stringify(body);
       }
     }
-    const res = await transport({ method, url: resolve(href), headers, body: payload });
+    const res = await transport({ method, url, headers, body: payload });
     if (res.status === 401) {
       await tokens.clear();
       onUnauthorized?.();
@@ -147,7 +158,8 @@ export function createClient(opts: {
     /** <Video source> 에 넘길 주소와 Bearer 헤더. */
     async media(r: Linked, rel = 'content') {
       const l = linkOrThrow(r, rel);
-      return { uri: resolve(l.href), headers: await authHeaders() };
+      const uri = resolve(l.href);
+      return { uri, headers: await authHeaders(uri) };
     },
   };
 }

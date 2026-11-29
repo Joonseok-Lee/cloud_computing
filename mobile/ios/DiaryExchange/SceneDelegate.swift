@@ -1,3 +1,4 @@
+import KakaoSDKAuth
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
@@ -39,6 +40,11 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    // 카카오톡에서 로그인하고 돌아온 주소는 카카오 SDK 가 받는다
+    if let url = URLContexts.first?.url, AuthApi.isKakaoTalkLoginUrl(url) {
+      _ = AuthController.handleOpenUrl(url: url)
+      return
+    }
     RCTLinkingManager.scene(scene, openURLContexts: URLContexts)
   }
 

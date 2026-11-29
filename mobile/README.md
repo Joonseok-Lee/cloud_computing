@@ -17,7 +17,25 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 - 앱이 아는 주소는 [`src/config.ts`](src/config.ts) 의 `API_ORIGIN` 하나다. `GET ${API_ORIGIN}/api` 진입점에서 받은 `_links` 만 따라가고, 주소를 만들지 않는다.
 - 버튼·행동은 그 링크가 있을 때만 보인다 (`write`, `record`, `accept`, `update`, `prev`/`next` …).
 - HAL 클라이언트는 한 곳: [`src/api/client.ts`](src/api/client.ts) — 링크 따라가기(`follow`), 템플릿(`{date}`, `{?month}`), Bearer 토큰(키체인), 오류(`ApiError.messages`), 401이면 토큰을 지우고 진입점부터 다시, 영상 바이트 PUT(`upload`), 재생 주소+헤더(`media`).
+- 로그인은 카카오 하나: 진입점(로그인 전)·초대장(로그인 전)의 `kakao-login` 에 카카오 SDK 의 액세스 토큰을 `{ accessToken }` 으로 보낸다. 카카오 SDK 는 [`src/native/kakao.ts`](src/native/kakao.ts) 한 곳에서만 쓴다.
 - 서버 없이 개발: 개발 빌드는 `USE_MOCK`(기본 `__DEV__`)이면 [`src/api/mockTransport.ts`](src/api/mockTransport.ts) 가 `server/api-spec/examples/*.json` 그대로 응답한다. 실제 서버에 붙이려면 `USE_MOCK = false`. 릴리스 번들에는 목이 들어가지 않는다.
+
+## 빌드 값 (저장소에 두지 않는다)
+
+| 이름 | 뜻 | 넣는 곳 |
+|---|---|---|
+| `KAKAO_APP_KEY` | 카카오 디벨로퍼스의 **네이티브 앱 키** | Android: `./gradlew … -PKAKAO_APP_KEY=…` 또는 환경 변수. iOS: Xcode 빌드 설정 `KAKAO_APP_KEY` (예: `xcodebuild … KAKAO_APP_KEY=…`) |
+| `API_HOST` | 초대 링크를 앱으로 여는 호스트. `src/config.ts` 의 `API_ORIGIN` 과 같아야 한다 | Android `-PAPI_HOST=…`, iOS 빌드 설정 `API_HOST` (기본 `diary.example.com`) |
+
+초대 링크를 앱으로 열려면 서버(그 호스트)에 `/.well-known/apple-app-site-association` 과 `/.well-known/assetlinks.json` 이 있어야 한다. 앱은 `API_ORIGIN` 의 `/api/invitations/…` 링크만 받고, 토큰은 `API_ORIGIN` 으로 가는 요청에만 붙인다.
+
+## 좌우 넘김
+
+일기 상세(일기 ↔ 영상)와 영상 전체 화면(상대 ↔ 나)은 같은 판정([`src/gestures/swipe.ts`](src/gestures/swipe.ts))을 쓴다.
+
+- 망설이지 않은 손짓: 아주 짧게(10px) 밀어도 그 자리에서 바로 넘어가고, 햅틱도 바로.
+- 손가락이 150ms 넘게 멈춘 순간부터는 망설임: 손가락을 따라오기만 하고, 가로 50% 를 넘겨 손을 뗄 때만 넘어간다. 햅틱도 뗄 때.
+- 갈 곳이 없는 쪽은 15% 만 따라오다 탄성으로 돌아온다. 햅틱 없음.
 
 ## 디자인
 
@@ -29,14 +47,14 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 
 | 화면 | 파일 | 링크 |
 |---|---|---|
-| 로그인 · 가입 | `AuthScreen` | 진입점 `login` · `signup` |
+| 온보딩 (카카오로 시작하기) | `AuthScreen` | 진입점 `kakao-login` |
 | 교환 목록 (탭) | `ExchangesScreen` | `exchanges` → 줄마다 `today`, '새 교환'은 `invitations` |
 | 일기 상세 (일기 · 영상) | `DiaryScreen` | `today` / `day` → '내 일기 쓰기'는 `write`, 촬영 칩은 내 일기의 `record`, 재생은 영상의 `content` |
 | 영상 전체 화면 | `ClipScreen` | 위와 같음 |
 | 일기 쓰기 | `WriteScreen` | `write` (POST `{ body }`) |
-| 영상 촬영 (전체 프레임, 5초) | `RecordScreen` | `record` (POST 메타) → `upload` (PUT 바이트) |
+| 영상 촬영 (전체 프레임, 5초) | `RecordScreen` | `record` (POST 메타) → `upload` (PUT 바이트). 올리기가 실패하면 `upload` 만 다시 |
 | 새 교환 (초대장) | `InviteScreen` | `invitations` → 보낸 초대장의 `share`, 없으면 `create` |
-| 받은 초대 | `InviteAcceptScreen` | 공유 링크 그대로 → `accept` · `decline` / `login` · `signup` / `exchange` |
+| 받은 초대 | `InviteAcceptScreen` | 공유 링크 그대로 → `accept` · `decline` / `kakao-login` / `exchange` |
 | 달력 (탭) | `CalendarScreen` | 교환의 `calendar` (`{?month}`) → `prev` · `next`, 날짜는 `day` → `_embedded.partner` |
 | 설정 (탭) · 닉네임 | `SettingsScreen` · `ProfileScreen` | `settings` → `update` (PATCH) |
 
@@ -53,5 +71,7 @@ RN 0.88 (새 아키텍처 전용)에서 유지되는 판을 골랐다.
 | `react-native-vision-camera` 5 (+ `react-native-nitro-modules`, `react-native-nitro-image`) | 촬영 — [`src/native/camera.tsx`](src/native/camera.tsx) 한 곳에서만 쓴다 |
 | `react-native-keychain` 11 | 토큰 보관 |
 | `@react-native-clipboard/clipboard` | 초대 링크 복사 |
+| `@react-native-seoul/kakao-login` 6 | 카카오로 시작하기 — 구 아키텍처 모듈이라 RN 0.88 의 상호 운용 층으로 돈다. CI 네이티브 빌드로 확인 필요 |
+| `react-native-haptic-feedback` 3 (Turbo Module) | 넘김 햅틱 — [`src/native/haptics.ts`](src/native/haptics.ts) |
 
 뒤 흐림(blur)은 RN 0.88 새 아키텍처에서 유지되는 라이브러리가 없어 넣지 않았다. 탭 바는 70% 유리 면 + 가장자리 빛 + 그림자로 그린다.

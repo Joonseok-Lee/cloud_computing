@@ -46,11 +46,18 @@ export function SessionProvider({
     setStatus(r.signedIn ? 'signedIn' : 'signedOut');
   }, []);
 
+  /** 마지막으로 시작한 진입점 읽기만 반영한다 (401 뒤 다시 읽기, 로그인 직후 늦게 온 응답이 덮지 않게) */
+  const rootSeq = useRef(0);
+
   const reload = useCallback(async () => {
+    const n = ++rootSeq.current;
     try {
-      apply(await client.root());
+      const r = await client.root();
+      if (n === rootSeq.current) {
+        apply(r);
+      }
     } catch {
-      if (alive.current) {
+      if (alive.current && n === rootSeq.current) {
         setStatus('error');
       }
     }
@@ -80,7 +87,13 @@ export function SessionProvider({
       root,
       status,
       reload,
-      signIn: async (from, rel, body) => apply(await client.signIn(from, rel, body)),
+      signIn: async (from, rel, body) => {
+        const n = ++rootSeq.current;
+        const r = await client.signIn(from, rel, body);
+        if (n === rootSeq.current) {
+          apply(r);
+        }
+      },
       signOut: async () => {
         await client.signOut();
         await reload();

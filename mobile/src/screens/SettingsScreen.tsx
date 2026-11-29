@@ -2,7 +2,7 @@
  * 설정 탭. 제목 없이 프로필 → 교환 → 알림 → 계정.
  * 알림은 관리자가 켜 둔 종류만 (settings.notifications), 이름은 notificationTitles, 바꾸기는 update 링크.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasLink, type Resource } from '../api/hal';
@@ -34,9 +34,20 @@ export function SettingsScreen({ navigation }: ScreenProps) {
   const s = settings.data as Settings | null;
   const editable = hasLink(s, 'update');
 
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   async function toggle(type: string, next: boolean) {
-    const updated = await client.follow<Settings>(s!, 'update', { body: { notifications: { [type]: next } } });
-    settings.setData(updated as Settings);
+    setSaving(true);
+    setError(null);
+    try {
+      const updated = await client.follow<Settings>(s!, 'update', { body: { notifications: { [type]: next } } });
+      settings.setData(updated as Settings);
+    } catch {
+      setError('알림을 바꾸지 못했어요. 다시 해 주세요');
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (settings.error) {
@@ -109,11 +120,16 @@ export function SettingsScreen({ navigation }: ScreenProps) {
                 control="switch"
                 label={s.notificationTitles[type] ?? type}
                 checked={on}
-                disabled={!editable}
+                disabled={!editable || saving}
                 onChange={next => toggle(type, next)}
               />
             ))}
           </SettingsGroup>
+        ) : null}
+        {error ? (
+          <Text accessibilityLiveRegion="polite" style={[t.caption, { color: c.clayStrong }]}>
+            {error}
+          </Text>
         ) : null}
 
         <SettingsGroup title="계정">

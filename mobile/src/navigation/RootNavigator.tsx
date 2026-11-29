@@ -10,6 +10,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../api/session';
+import { API_ORIGIN } from '../config';
 import { TabBar, TabBarDock, type TabKey } from '../components/TabBar';
 import { AuthScreen } from '../screens/AuthScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
@@ -66,9 +67,13 @@ function MainTabs() {
   );
 }
 
-/** 이 앱이 여는 초대 링크인가 (공유된 초대장 자원 주소). */
+/** 이 앱이 여는 초대 링크인가: 우리 서버(API_ORIGIN)의 공유된 초대장 자원 주소만. */
 export function invitationHref(url: string | null | undefined): string | null {
-  return url && /^https?:\/\/[^/]+\/api\/invitations\/[^/?#]+$/i.test(url) ? url : null;
+  if (!url) {
+    return null;
+  }
+  const m = /^(https?:\/\/[^/?#]+)\/api\/invitations\/[^/?#]+$/i.exec(url);
+  return m && m[1].toLowerCase() === API_ORIGIN.replace(/\/$/, '').toLowerCase() ? url : null;
 }
 
 export function RootNavigator() {

@@ -9,13 +9,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasLink, type Resource } from '../api/hal';
 import { useSession } from '../api/session';
 import { Icon } from '../components/Icon';
-import { CameraPreview, useCameraReady, type CameraPreviewHandle, type Recording } from '../native/camera';
+import {
+  CameraPreview,
+  VIDEO_CONTENT_TYPE,
+  useCameraReady,
+  type CameraPreviewHandle,
+  type Recording,
+} from '../native/camera';
 import { readFile } from '../native/files';
 import type { ScreenProps } from '../navigation/types';
 import { CLIP_SECONDS, radius, size, space, type as t, useColors, useReducedMotion } from '../theme';
 import { errorText } from './parts';
 
-export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resource }>) {
+export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resource; video?: Resource }>) {
   const { diary } = route.params;
   const { client } = useSession();
   const c = useColors();
@@ -27,13 +33,17 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
   const [take, setTake] = useState<(Recording & { recordedAt: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const progress = useRef(new Animated.Value(0)).current;
-  const canRecord = hasLink(diary, 'record');
+  /** record 로 받은(또는 넘겨받은) 올리기 전 영상. 다시 올릴 때는 이것의 upload 만 따라간다. */
+  const pending = useRef<Resource | null>(route.params.video ?? null);
+  const canRecord = hasLink(diary, 'record') || hasLink(route.params.video, 'upload');
 
+  // 권한은 화면을 열 때 한 번만 묻는다
   useEffect(() => {
     if (!ready) {
       request();
     }
-  }, [ready, request]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function start() {
     setError(null);
@@ -47,12 +57,19 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
       easing: Easing.linear,
       useNativeDriver: true,
     }).start();
-    await camera.current?.startRecording(r => {
+    try {
+      await camera.current?.startRecording(r => {
+        progress.stopAnimation();
+        progress.setValue(Math.min(1, r.durationMs / (CLIP_SECONDS * 1000)));
+        setTake({ ...r, recordedAt });
+        setPhase('done');
+      });
+    } catch {
       progress.stopAnimation();
-      progress.setValue(Math.min(1, r.durationMs / (CLIP_SECONDS * 1000)));
-      setTake({ ...r, recordedAt });
-      setPhase('done');
-    });
+      progress.setValue(0);
+      setPhase('idle');
+      setError('카메라를 쓸 수 없어요');
+    }
   }
 
   async function stop() {
@@ -65,10 +82,13 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
     }
     setPhase('sending');
     try {
-      const video = await client.follow(diary, 'record', {
-        body: { durationMs: take.durationMs, recordedAt: take.recordedAt, contentType: 'video/mp4' },
-      });
-      await client.upload(video, 'upload', await readFile(take.path));
+      if (!pending.current) {
+        pending.current = await client.follow(diary, 'record', {
+          body: { durationMs: take.durationMs, recordedAt: take.recordedAt, contentType: VIDEO_CONTENT_TYPE },
+        });
+      }
+      await client.upload(pending.current, 'upload', await readFile(take.path));
+      pending.current = null;
       navigation.goBack();
     } catch (e) {
       setError(errorText(e));
@@ -89,6 +109,7 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="촬영 그만두기"
+          disabled={phase === 'sending'}
           onPress={navigation.goBack}
           style={styles.back}
         >
@@ -110,7 +131,8 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={phase === 'recording' ? '녹화 멈추기' : '녹화 시작'}
-            disabled={phase === 'sending'}
+            accessibilityState={{ disabled: phase === 'sending' || !ready }}
+            disabled={phase === 'sending' || !ready}
             onPress={phase === 'recording' ? stop : start}
             style={[styles.shutter, { borderColor: c.onScrim }]}
           >

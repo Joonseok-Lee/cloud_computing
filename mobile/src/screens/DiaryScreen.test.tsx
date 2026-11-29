@@ -77,6 +77,7 @@ describe('일기 상세', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('Record', {
       diary: expect.objectContaining({ id: dayBoth._embedded.mine.id }),
     });
+    expect(navigation.navigate.mock.calls[0][1].video).toBeUndefined();
   });
 
   it('영상 칸을 누르면 전체 화면(상대 = 0번)', async () => {
@@ -105,5 +106,21 @@ describe('일기 상세', () => {
     await open(dayBoth).r;
     await screen.findByText(/오늘은 비가 왔다/);
     expect(screen.queryByLabelText(/페이지/)).not.toBeOnTheScreen();
+  });
+
+  it('내 영상이 올리다 만 채(awaiting_upload, upload 링크)면 내 칸에서 다시 올리러 간다', async () => {
+    const awaiting = {
+      ...dayBoth._embedded.mine,
+      _links: { ...dayBoth._embedded.mine._links, record: undefined },
+      _embedded: { video: { ...dayBoth._embedded.partner._embedded.video, status: 'awaiting_upload', _links: { self: { href: '/api/videos/v' }, upload: { href: '/api/videos/v/content', method: 'PUT', type: 'video/mp4' } } } },
+    };
+    const day = { ...dayBoth, _embedded: { ...dayBoth._embedded, mine: awaiting } };
+    const { navigation, r } = open(day);
+    await r;
+    await fireEvent.press(await screen.findByRole('button', { name: /눌러서 촬영/ }));
+    expect(navigation.navigate).toHaveBeenCalledWith('Record', {
+      diary: expect.objectContaining({ id: awaiting.id }),
+      video: expect.objectContaining({ status: 'awaiting_upload' }),
+    });
   });
 });

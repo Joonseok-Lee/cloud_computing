@@ -90,6 +90,13 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+
+        // 배포마다 다른 값은 gradle 속성(-PKAKAO_APP_KEY=…) 또는 환경 변수로 넣는다. 저장소에는 두지 않는다.
+        // KAKAO_APP_KEY: 카카오 디벨로퍼스의 네이티브 앱 키. API_HOST: src/config.ts 의 API_ORIGIN 과 같은 호스트 (초대 링크를 앱으로 연다).
+        def kakaoAppKey = (project.findProperty('KAKAO_APP_KEY') ?: System.getenv('KAKAO_APP_KEY') ?: '').toString()
+        def apiHost = (project.findProperty('API_HOST') ?: System.getenv('API_HOST') ?: 'diary.example.com').toString()
+        manifestPlaceholders += [kakaoAppKey: kakaoAppKey, apiHost: apiHost]
+        resValue 'string', 'kakao_app_key', kakaoAppKey
     }
     signingConfigs {
         debug {

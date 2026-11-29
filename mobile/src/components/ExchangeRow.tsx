@@ -28,6 +28,8 @@ export function ExchangeRow({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !onPress }}
+      disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.surfaceRaised }]}
     >

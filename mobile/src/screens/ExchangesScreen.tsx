@@ -62,11 +62,14 @@ export function ExchangesScreen({ navigation }: ScreenProps) {
           renderItem={({ item }) => (
             <Row
               exchange={item}
-              onPress={() =>
-                navigation.navigate('Diary', {
-                  href: item._links.today!.href,
-                  partnerName: item.partner.name,
-                })
+              onPress={
+                hasLink(item, 'today')
+                  ? () =>
+                      navigation.navigate('Diary', {
+                        href: item._links.today!.href,
+                        partnerName: item.partner.name,
+                      })
+                  : undefined
               }
             />
           )}
@@ -77,7 +80,7 @@ export function ExchangesScreen({ navigation }: ScreenProps) {
 }
 
 /** 한 줄. 미리보기는 그 교환의 오늘(today)을 따라가 상대 일기 첫 줄, 없으면 "나: " + 내 일기 첫 줄. */
-function Row({ exchange, onPress }: { exchange: Exchange; onPress: () => void }) {
+function Row({ exchange, onPress }: { exchange: Exchange; onPress?: () => void }) {
   const { client } = useSession();
   const someone = exchange.today.mine || exchange.today.partner;
   const [preview, setPreview] = useState<string>(someone ? '' : '아직 오늘의 일기가 없어요');

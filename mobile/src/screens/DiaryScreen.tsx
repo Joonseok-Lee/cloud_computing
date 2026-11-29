@@ -47,7 +47,7 @@ export function DiaryScreen({
     ? clips.map((c, i) => ({
         ...c,
         onOpen: () => navigation.navigate('Clip', { day: d, index: i }),
-        onRecord: c.who === 'me' && mine ? () => navigation.navigate('Record', { diary: mine }) : undefined,
+        onRecord: c.who === 'me' && mine ? () => navigation.navigate('Record', mine) : undefined,
       }))
     : null;
 

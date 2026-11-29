@@ -7,7 +7,8 @@ export type RootStackParamList = {
   Diary: { href: string; partnerName: string };
   Write: { from: Linked; partnerName: string; date: string };
   Clip: { day: Resource; index: number };
-  Record: { diary: Resource };
+  /** video: 올리다 만 내 영상 (있으면 그 upload 링크로 다시 올린다) */
+  Record: { diary: Resource; video?: Resource };
   Invite: undefined;
   InviteAccept: { href: string };
   Profile: { settings: Resource };

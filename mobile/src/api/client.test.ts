@@ -142,4 +142,13 @@ describe('HAL 클라이언트', () => {
       headers: { Authorization: 'Bearer t' },
     });
   });
+
+  it('다른 호스트의 절대 주소에는 Bearer 토큰을 붙이지 않는다', async () => {
+    const { calls, transport } = recorder([{ status: 200, body: {} }, { status: 200, body: {} }]);
+    const client = createClient({ origin: ORIGIN, transport, tokens: memoryTokenStore('secret') });
+    await client.get('https://evil.example/api/invitations/x');
+    expect(calls[0].headers.Authorization).toBeUndefined();
+    await client.get(`${ORIGIN}/api/invitations/x`);
+    expect(calls[1].headers.Authorization).toBe('Bearer secret');
+  });
 });

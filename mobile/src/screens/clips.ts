@@ -37,8 +37,21 @@ export async function clipsOf(client: Client, day: Day): Promise<Clip[]> {
   ]);
 }
 
-/** 내 일기에 record 링크가 있을 때만 촬영할 수 있다. */
-export function recordable(day: Day): Diary | undefined {
+/**
+ * 촬영할 수 있나: 내 일기에 record 링크가 있거나,
+ * 올리다 만 내 영상(awaiting_upload)에 upload 링크가 있을 때 (그때는 그 영상으로 다시 올린다).
+ */
+export function recordable(day: Day): { diary: Diary; video?: Video } | undefined {
   const mine = embeddedOne<Diary>(day, 'mine');
-  return mine && hasLink(mine, 'record') ? mine : undefined;
+  if (!mine) {
+    return undefined;
+  }
+  if (hasLink(mine, 'record')) {
+    return { diary: mine };
+  }
+  const video = embeddedOne<Video>(mine, 'video');
+  if (video && video.status === 'awaiting_upload' && hasLink(video, 'upload')) {
+    return { diary: mine, video };
+  }
+  return undefined;
 }

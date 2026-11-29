@@ -61,4 +61,15 @@ describe('설정', () => {
     await screen.findByText('보미');
     expect(screen.queryByText('계정 삭제')).not.toBeOnTheScreen();
   });
+
+  it('알림을 바꾸지 못하면 문구로 알리고 스위치는 그대로', async () => {
+    await renderScreen(<SettingsScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
+      ...routes,
+      'PATCH /api/settings': () => ({ status: 500, body: { statusCode: 500, message: 'x' } }),
+    });
+    const sw = await screen.findByRole('switch', { name: '상대가 일기를 보냈을 때' });
+    await fireEvent.press(sw);
+    expect(await screen.findByText('알림을 바꾸지 못했어요. 다시 해 주세요')).toBeOnTheScreen();
+    expect(screen.getByRole('switch', { name: '상대가 일기를 보냈을 때' })).toBeChecked();
+  });
 });

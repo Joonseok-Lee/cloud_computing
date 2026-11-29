@@ -31,5 +31,6 @@ test('초대 링크만 받은 초대 화면으로 연다', () => {
     'https://diary.example.com/api/invitations/x3X575',
   );
   expect(invitationHref('https://diary.example.com/api/exchanges/1')).toBeNull();
+  expect(invitationHref('https://evil.example/api/invitations/x3X575')).toBeNull();
   expect(invitationHref(null)).toBeNull();
 });

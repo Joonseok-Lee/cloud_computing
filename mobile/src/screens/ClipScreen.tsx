@@ -32,7 +32,7 @@ export function ClipScreen({ navigation, route }: ScreenProps<{ day: Resource; i
         index={route.params.index}
         now={hhmm()}
         onClose={navigation.goBack}
-        onRecord={mine ? () => navigation.replace?.('Record', { diary: mine }) : undefined}
+        onRecord={mine ? () => navigation.replace?.('Record', mine) : undefined}
       />
     </>
   );

@@ -44,7 +44,8 @@ export function DiaryPage(p: Props) {
   const c = useColors();
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const [full, setFull] = useState(false);
-  const lastFit = useRef(p.value ?? '');
+  /** 마지막으로 받아들이기 직전의 글 — 감싼 줄이 넘치면 여기로 되돌린다 */
+  const beforeLast = useRef(p.value ?? '');
 
   const h = paperHeight(!!p.title);
   const scale = box ? Math.min(box.w / size.diaryPaperWidth, box.h / h) : 1;
@@ -56,12 +57,15 @@ export function DiaryPage(p: Props) {
 
   function change(next: string) {
     const prev = p.value ?? '';
-    const growing = next.length > prev.length;
-    if (growing && (next.split('\n').length > DIARY_LINES || next.length > MAX_DIARY_CHARS)) {
+    const lines = next.split('\n').length;
+    const tooManyLines = lines > DIARY_LINES && lines > prev.split('\n').length;
+    const tooLong = next.length > MAX_DIARY_CHARS && next.length > prev.length;
+    if (tooManyLines || tooLong) {
       setFull(true);
       return;
     }
     setFull(false);
+    beforeLast.current = prev;
     p.onChange?.(next);
   }
 
@@ -69,13 +73,9 @@ export function DiaryPage(p: Props) {
   function contentSize(e: TextInputContentSizeChangeEvent) {
     const height = e.nativeEvent.contentSize.height;
     const v = p.value ?? '';
-    if (height > BODY_HEIGHT + 2) {
-      if (v !== lastFit.current) {
-        setFull(true);
-        p.onChange?.(lastFit.current);
-      }
-    } else {
-      lastFit.current = v;
+    if (height > BODY_HEIGHT + 2 && v !== beforeLast.current) {
+      setFull(true);
+      p.onChange?.(beforeLast.current);
     }
   }
 
@@ -94,6 +94,7 @@ export function DiaryPage(p: Props) {
       autoCorrect={false}
       maxLength={MAX_DIARY_CHARS}
       maxFontSizeMultiplier={1}
+      lineBreakStrategyIOS="hangul-word"
       style={[t.diaryBody, styles.input, { color: c.ink }]}
     />
   ) : p.body ? (

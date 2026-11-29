@@ -77,4 +77,17 @@ describe('달력', () => {
     await fireEvent.press(screen.getByRole('button', { name: '초대하기' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Invite');
   });
+
+  it('달 넘김이 실패해도 다시 불러오면 달력이 돌아온다', async () => {
+    let fail = true;
+    await renderScreen(<CalendarScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
+      ...base,
+      'GET /api/calendar?month=2026-10': () =>
+        fail ? { status: 500, body: { statusCode: 500, message: '잠깐 문제' } } : { status: 200, body: { ...calendar, month: '2026-10', _embedded: { days: [] } } },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: '이전 달' }));
+    fail = false;
+    await fireEvent.press(await screen.findByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByText(/2026년 1[01]월/)).toBeOnTheScreen();
+  });
 });

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 공유된 초대장 링크(https://API_HOST/api/invitations/…)를 앱으로 연다. 서버에 apple-app-site-association 이 있어야 한다. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:$(API_HOST)</string>
+	</array>
+</dict>
+</plist>

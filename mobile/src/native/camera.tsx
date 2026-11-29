@@ -15,6 +15,9 @@ import { CLIP_SECONDS } from '../theme/tokens';
 
 export type Recording = { path: string; durationMs: number };
 
+/** 녹화 파일 형식. record 때 밝히는 contentType 과 같아야 한다. */
+export const VIDEO_CONTENT_TYPE = 'video/mp4';
+
 export type CameraPreviewHandle = {
   startRecording: (onFinished: (r: Recording) => void) => Promise<void>;
   stopRecording: () => Promise<void>;
@@ -24,7 +27,7 @@ type Props = { style?: StyleProp<ViewStyle>; active?: boolean };
 
 export const CameraPreview = forwardRef<CameraPreviewHandle, Props>(
   function CameraPreviewView({ style, active = true }, ref) {
-    const output = useVideoOutput({ enableAudio: true });
+    const output = useVideoOutput({ enableAudio: true, fileType: 'mp4' });
     const recorder = useRef<Recorder | null>(null);
     const startedAt = useRef(0);
 

@@ -72,4 +72,35 @@ describe('DiaryPage', () => {
     expect(screen.getByLabelText('일기 본문')).toHaveDisplayValue('짧음');
     expect(screen.getByText('한 장을 다 채웠어요')).toBeOnTheScreen();
   });
+
+  it('17번째 줄을 채우다 넘치면 바로 앞 글로만 되돌린다 (그 줄에 쓴 것은 남는다)', async () => {
+    const seen: string[] = [];
+    function Harness() {
+      const [v, setV] = React.useState('');
+      return <DiaryPage date="d" editable value={v} onChange={n => { seen.push(n); setV(n); }} />;
+    }
+    await render(<Harness />);
+    const input = screen.getByLabelText('일기 본문');
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 295, height: 16 * 28 } } });
+    await fireEvent.changeText(input, '열일곱째 줄 시작');
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 295, height: 17 * 28 } } });
+    await fireEvent.changeText(input, '열일곱째 줄 시작 그리고 끝까지');
+    await fireEvent.changeText(input, '열일곱째 줄 시작 그리고 끝까지 넘침');
+    await fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 295, height: 18 * 28 } } });
+    expect(screen.getByLabelText('일기 본문')).toHaveDisplayValue('열일곱째 줄 시작 그리고 끝까지');
+  });
+
+  it('붙여넣기로 글이 짧아져도 줄이 17을 넘으면 받지 않는다', async () => {
+    const onChange = jest.fn();
+    const sixteen = Array.from({ length: 16 }, (_, i) => `${i + 1}`).join('\n') + 'abcdef';
+    await render(<DiaryPage date="d" editable value={sixteen} onChange={onChange} />);
+    await fireEvent.changeText(screen.getByLabelText('일기 본문'), sixteen.replace('abcdef', '\n\n'));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByText('한 장을 다 채웠어요')).toBeOnTheScreen();
+  });
+
+  it('쓸 때와 읽을 때 줄바꿈 규칙이 같다 (어절 단위)', async () => {
+    await render(<DiaryPage date="d" editable value="" onChange={() => {}} />);
+    expect(screen.getByLabelText('일기 본문').props.lineBreakStrategyIOS).toBe('hangul-word');
+  });
 });
