@@ -1,97 +1,57 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# 일기 교환 — 모바일 앱
 
-# Getting Started
-
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
-
-## Step 1: Start Metro
-
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
+React Native 0.88 (CLI, Expo 미사용) · TypeScript. 두 사람이 하루에 한 장씩 일기와 5초 영상을 주고받는다.
 
 ```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+npm ci
+npm run lint && npm run typecheck && npm test
+npm start               # Metro
+npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로컬에서 띄우지 않는다)
 ```
 
-## Step 2: Build and run your app
+네이티브 빌드 확인은 CI `mobile-native-build` 가 한다.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## API — 링크만 따라간다
 
-### Android
+- 명세: [`../server/api-spec`](../server/api-spec) (단일 출처).
+- 앱이 아는 주소는 [`src/config.ts`](src/config.ts) 의 `API_ORIGIN` 하나다. `GET ${API_ORIGIN}/api` 진입점에서 받은 `_links` 만 따라가고, 주소를 만들지 않는다.
+- 버튼·행동은 그 링크가 있을 때만 보인다 (`write`, `record`, `accept`, `update`, `prev`/`next` …).
+- HAL 클라이언트는 한 곳: [`src/api/client.ts`](src/api/client.ts) — 링크 따라가기(`follow`), 템플릿(`{date}`, `{?month}`), Bearer 토큰(키체인), 오류(`ApiError.messages`), 401이면 토큰을 지우고 진입점부터 다시, 영상 바이트 PUT(`upload`), 재생 주소+헤더(`media`).
+- 서버 없이 개발: 개발 빌드는 `USE_MOCK`(기본 `__DEV__`)이면 [`src/api/mockTransport.ts`](src/api/mockTransport.ts) 가 `server/api-spec/examples/*.json` 그대로 응답한다. 실제 서버에 붙이려면 `USE_MOCK = false`. 릴리스 번들에는 목이 들어가지 않는다.
 
-```sh
-# Using npm
-npm run android
+## 디자인
 
-# OR using Yarn
-yarn android
-```
+일기 교환 디자인 시스템의 토큰을 [`src/theme/tokens.ts`](src/theme/tokens.ts) 로 옮겼다 (green · sunlight · terracotta · linen 팔레트, 라이트·다크). 글꼴은 Pretendard 한 벌을 [`assets/app/fonts`](assets/app/fonts) 에 번들한다 (iOS `UIAppFonts`, Android 는 `assets.srcDirs`). OFL 라이선스 파일을 함께 둔다.
 
-### iOS
+컴포넌트는 디자인 시스템과 같은 이름·props: `Avatar`, `Badge`, `Button`, `Switch`, `Icon`(이동 표시만), `TabBar`(떠 있는 유리 캡슐), `ExchangeRow`, `SettingsRow`, `DiaryPage`(17줄 한 장, 스크롤 없음, 335px 기준 통째로 확대·축소), `ClipPair`, `ClipViewer`, `Stamp`, `StampCalendar`, `TextField`, `EmptyState`.
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+## 화면
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+| 화면 | 파일 | 링크 |
+|---|---|---|
+| 로그인 · 가입 | `AuthScreen` | 진입점 `login` · `signup` |
+| 교환 목록 (탭) | `ExchangesScreen` | `exchanges` → 줄마다 `today`, '새 교환'은 `invitations` |
+| 일기 상세 (일기 · 영상) | `DiaryScreen` | `today` / `day` → '내 일기 쓰기'는 `write`, 촬영 칩은 내 일기의 `record`, 재생은 영상의 `content` |
+| 영상 전체 화면 | `ClipScreen` | 위와 같음 |
+| 일기 쓰기 | `WriteScreen` | `write` (POST `{ body }`) |
+| 영상 촬영 (전체 프레임, 5초) | `RecordScreen` | `record` (POST 메타) → `upload` (PUT 바이트) |
+| 새 교환 (초대장) | `InviteScreen` | `invitations` → 보낸 초대장의 `share`, 없으면 `create` |
+| 받은 초대 | `InviteAcceptScreen` | 공유 링크 그대로 → `accept` · `decline` / `login` · `signup` / `exchange` |
+| 달력 (탭) | `CalendarScreen` | 교환의 `calendar` (`{?month}`) → `prev` · `next`, 날짜는 `day` → `_embedded.partner` |
+| 설정 (탭) · 닉네임 | `SettingsScreen` · `ProfileScreen` | `settings` → `update` (PATCH) |
 
-```sh
-bundle install
-```
+## 네이티브 라이브러리
 
-Then, and every time you update your native dependencies, run:
+RN 0.88 (새 아키텍처 전용)에서 유지되는 판을 골랐다.
 
-```sh
-bundle exec pod install
-```
+| 라이브러리 | 쓰는 곳 |
+|---|---|
+| `@react-navigation/native` · `native-stack` · `bottom-tabs` 7, `react-native-screens` 4 | 화면 이동 |
+| `react-native-safe-area-context` 5 | 안전 영역 |
+| `react-native-svg` 15 | 아이콘 |
+| `react-native-video` 6 | 영상 재생 (Bearer 헤더) |
+| `react-native-vision-camera` 5 (+ `react-native-nitro-modules`, `react-native-nitro-image`) | 촬영 — [`src/native/camera.tsx`](src/native/camera.tsx) 한 곳에서만 쓴다 |
+| `react-native-keychain` 11 | 토큰 보관 |
+| `@react-native-clipboard/clipboard` | 초대 링크 복사 |
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+뒤 흐림(blur)은 RN 0.88 새 아키텍처에서 유지되는 라이브러리가 없어 넣지 않았다. 탭 바는 70% 유리 면 + 가장자리 빛 + 그림자로 그린다.
