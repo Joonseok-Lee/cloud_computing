@@ -118,10 +118,12 @@ interface FollowOptions {
  * 진입점에서 시작해 링크만 따라가는 작은 클라이언트.
  * 테스트가 URL 을 직접 만들지 않는다는 걸 이걸로 지킨다.
  */
+let clientCount = 0;
+
 export class Client {
   token: string | null = null;
-  /** 모든 요청에 붙는 헤더 (내부 채널 등) */
-  headers: Record<string, string> = {};
+  /** 모든 요청에 붙는 헤더 (내부 채널 등). 클라이언트마다 다른 IP 로 보인다 (로그인 IP 제한을 서로 나누지 않게) */
+  headers: Record<string, string> = { 'x-forwarded-for': `10.0.${Math.floor(++clientCount / 250)}.${clientCount % 250}` };
 
   constructor(private readonly app: INestApplication) {}
 

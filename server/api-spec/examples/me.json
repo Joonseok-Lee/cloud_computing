@@ -1,9 +1,9 @@
 {
-  "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+  "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
   "email": null,
   "name": "아리",
   "role": "user",
-  "createdAt": "2026-11-29T11:33:28.942Z",
+  "createdAt": "2026-11-29T13:37:15.479Z",
   "_links": {
     "self": {
       "href": "/api/me",

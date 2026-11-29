@@ -226,7 +226,7 @@ describe('출시 전 (e2e)', () => {
       t.clock.set('2026-11-28T03:00:00Z');
     });
 
-    it('상대 일기는 고치기 · 영상 붙이기 · 영상 올리기 · 영상 지우기 모두 403', async () => {
+    it('상대 일기는 고치기 · 상대 영상은 올리기 · 지우기 모두 403', async () => {
       const { ari, bomi, diary } = await pair();
       const video = await ari.follow(diary, 'record', {
         body: { durationMs: 3000, recordedAt: '2026-11-28T03:00:00Z', contentType: 'video/mp4' },
@@ -235,11 +235,17 @@ describe('출시 전 (e2e)', () => {
       await bomi.follow(video, 'upload', { raw: Buffer.from('x'), contentType: 'video/mp4', status: 403 });
       await bomi.follow(video, 'remove', { status: 403 });
       await ari.follow(video, 'remove');
-      const fresh = await ari.follow(diary, 'self');
-      await bomi.follow(fresh, 'record', {
+    });
+
+    it('상대 일기의 record 주소로 보내도 상대 칸에는 붙지 않는다 — 그 날 내 칸에 내 영상이 생긴다', async () => {
+      const { ari, bomi, diary } = await pair();
+      const mine = await bomi.follow(diary, 'record', {
         body: { durationMs: 3000, recordedAt: '2026-11-28T03:00:00Z', contentType: 'video/mp4' },
-        status: 403,
       });
+      expect(mine.isMine).toBe(true);
+      const ariDiary = await ari.follow(diary, 'self');
+      expect(ariDiary._embedded?.video).toBeUndefined();
+      expect(ariDiary._links.record).toBeDefined();
     });
   });
 

@@ -22,11 +22,12 @@ export const routes = {
   exchangeDiaries: (id: string) => `${API}/exchanges/${id}/diaries`,
   exchangeDay: (id: string, date: string) => `${API}/exchanges/${id}/days/${date}`,
   exchangeDayTemplate: (id: string) => `${API}/exchanges/${id}/days/{date}`,
+  /** 그 날 내 영상 자리 (record) */
+  dayVideo: (id: string, date: string) => `${API}/exchanges/${id}/days/${date}/video`,
   exchangeCalendar: (id: string, month?: string) => withMonth(`${API}/exchanges/${id}/calendar`, month),
   calendar: (month?: string) => withMonth(`${API}/calendar`, month),
 
   diary: (id: string) => `${API}/diaries/${id}`,
-  diaryVideo: (id: string) => `${API}/diaries/${id}/video`,
   video: (id: string) => `${API}/videos/${id}`,
   videoContent: (id: string) => `${API}/videos/${id}/content`,
 

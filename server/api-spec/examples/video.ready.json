@@ -1,5 +1,7 @@
 {
-  "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+  "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+  "date": "2026-11-28",
+  "isMine": true,
   "status": "ready",
   "durationMs": 4800,
   "recordedAt": "2026-11-28T05:07:00.000Z",
@@ -8,20 +10,24 @@
   "size": 4,
   "_links": {
     "self": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "title": "영상"
     },
+    "day": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+      "title": "그 날 두 사람의 일기·영상"
+    },
     "diary": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-      "title": "이 영상이 붙은 일기"
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "title": "같은 날 이 사람의 일기"
     },
     "content": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
       "title": "영상 재생",
       "type": "video/mp4"
     },
     "remove": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "method": "DELETE",
       "title": "영상 지우기"
     }

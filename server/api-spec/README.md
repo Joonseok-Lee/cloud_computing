@@ -58,7 +58,7 @@ GET /api                                  (로그인 후)  → me, exchanges, ca
   exchanges → _embedded.exchanges[i] → self
     today  → 오늘 두 사람의 일기 (_embedded['my-diary'] / _embedded['partner-diary'])
     write  (POST {body}) → 내 일기        ← 오늘 안 썼을 때만
-  내 일기 → record (POST {durationMs, recordedAt, contentType}) → 영상 { upload }
+  그 날(오늘) → record (POST {durationMs, recordedAt, contentType}) → 영상 { upload }   ← 내 일기를 안 써도 된다
          → upload (PUT, 본문 = 파일 바이트, Content-Type = upload.type) → 영상 { content }
   상대 일기 → video → content (GET, 바이트)
 
@@ -117,6 +117,8 @@ rel `self, root, exchanges, calendar, invitations, settings, notifications, logo
 
 속성 `date, isToday, exchangeId, partner, mineSent, partnerSent`.
 `_embedded['my-diary']` = 내 일기, `_embedded['partner-diary']` = 상대 일기 — **보낸 쪽만 들어 있다.**
+`_embedded['my-video']` = 내 영상, `_embedded['partner-video']` = 상대 영상 — **일기와 따로, 찍은 쪽만 들어 있다.** 일기 없이 영상만 있는 날도 있으니 앱은 일기 칸과 영상 칸을 따로 그린다.
+`mineSent`·`partnerSent`(그리고 달력 도장·교환 완료)는 **일기 기준**이다. 영상만 있는 날은 보낸 것으로 치지 않는다.
 
 | rel | 언제 |
 |---|---|
@@ -125,31 +127,35 @@ rel `self, root, exchanges, calendar, invitations, settings, notifications, logo
 | `next` | 그 날이 오늘보다 앞이고 범위 안일 때 |
 | `my-diary` | 내가 그 날 보냈을 때 |
 | `partner-diary` | **상대가 그 날 보냈을 때만** |
-| `write` | 그 날이 오늘이고 내가 아직 안 보냈을 때 |
+| `my-video` · `partner-video` | 그 사람이 그 날 영상을 붙였을 때 (일기와 상관없음) |
+| `write` | 그 날이 오늘이고 내가 아직 일기를 안 보냈을 때 |
+| `record` | **그 날이 오늘이고 내 영상이 없을 때** — 내 일기를 썼는지와 상관없다. POST `{ durationMs(≤5000), recordedAt(ISO 8601), contentType(video/mp4·video/quicktime·video/webm) }` → 201 영상. 오늘이 아니면 403, 이미 있으면 409 |
 
 ### 일기
 
-속성 `id, date, body, lines, isMine, author{id,name}, createdAt, updatedAt`. 영상이 있으면 `_embedded.video`.
+속성 `id, date, body, lines, isMine, author{id,name}, createdAt, updatedAt`. 그 날 작성자의 영상이 있으면 `_embedded.video` (일기보다 먼저 찍었을 수도 있다).
 본문 규칙: 비어 있으면 안 되고, **17줄까지**(줄바꿈으로 센다), 1000자까지. 화면은 17줄 한 장, 스크롤하지 않는다.
 
 | rel | 언제 |
 |---|---|
 | `self` · `exchange` · `day` | 항상 |
 | `edit` | 내 일기이고 그 날이 오늘일 때. PATCH `{ body }` → 200 |
-| `record` | **내 일기이고 영상 칸이 비었을 때.** POST `{ durationMs(≤5000), recordedAt(ISO 8601), contentType(video/mp4·video/quicktime·video/webm) }` → 201 영상 |
+| `record` | 내 일기이고, 그 날이 오늘이고, 그 날 내 영상이 없을 때. 그 날 자원의 `record` 와 같은 곳(그 날 내 영상 자리) |
 | `video` | 영상이 있을 때 |
 
 ### 영상
 
-속성 `id, status(awaiting_upload|uploading|ready), durationMs, recordedAt, time, contentType, size`. `uploading` 은 누군가 올리는 중(그동안 `upload` 없음)이고, 실패하면 `awaiting_upload` 로 돌아간다.
+영상은 **교환·작성자·날짜마다 하나**이고 일기와 따로 있을 수 있다. 그 날 그 사람의 일기가 생기면 그 일기의 영상으로도 보인다.
+속성 `id, date, isMine, status(awaiting_upload|uploading|ready), durationMs, recordedAt, time, contentType, size`. `uploading` 은 누군가 올리는 중(그동안 `upload` 없음)이고, 실패하면 `awaiting_upload` 로 돌아간다.
 `time` 은 촬영(없으면 첨부) 시각을 앱 시간대로 바꾼 `HH:mm` — 그대로 화면에 쓴다. **영상이 없으면 클라이언트가 `00:00` 을 표시한다.**
 
 | rel | 언제 |
 |---|---|
-| `self` · `diary` | 항상 |
+| `self` · `day` | 항상 |
+| `diary` | 그 날 작성자의 일기가 있을 때만 |
 | `upload` (`type` 있음) | 내 영상이고 아직 안 올렸을 때. PUT, **본문 = 파일 바이트 그대로**(multipart 아님), `Content-Type` = `upload.type`, 30MB 까지 → 200 영상. 크면 413 (영상은 그대로 `awaiting_upload` 라 같은 `upload` 로 다시 올린다). 두 번 올리면 먼저 끝난 쪽이 이기고 다른 쪽은 409 |
 | `content` (`type` 있음) | 올린 뒤. GET → 영상 바이트 (교환의 두 사람 모두). Bearer 헤더 필요. `Range: bytes=시작-끝` 을 받는다 → 206 + `Content-Range` (iOS AVPlayer 가 이렇게 읽는다), 범위 밖은 416 |
-| `remove` | 내 영상일 때. DELETE → 204. 지우면 일기에 `record` 가 다시 생긴다 |
+| `remove` | 내 영상일 때. DELETE → 204. 오늘이면 그 날에 `record` 가 다시 생긴다 |
 
 5초 제한은 `record` 때 보낸 `durationMs` 로 검사한다 (서버는 영상을 디코드하지 않는다). 저장은 로컬 디스크 어댑터(`src/videos/video-storage.ts`)이고, 다른 저장소로 바꿔 끼울 수 있다.
 
@@ -220,7 +226,8 @@ rel `self, me, update`(PATCH `{ name?, notifications?: { "<종류>": bool } }` �
 | `write` | 오늘 일기 보내기 | POST |
 | `edit` | 오늘 일기 고치기 | PATCH |
 | `diary` · `video` | 일기 · 영상 | GET |
-| `record` | 영상 메타데이터 보내기 | POST |
+| `record` | 그 날(오늘) 내 영상 자리 만들기 — 일기와 상관없음 (day, 내 일기) | POST |
+| `my-video` · `partner-video` | 그 날 내 영상 · 상대 영상 (day) | GET |
 | `upload` | 영상 바이트 올리기 | PUT |
 | `content` | 영상 바이트 받기 | GET |
 | `remove` | 영상 지우기 | DELETE |
@@ -242,6 +249,9 @@ rel `self, me, update`(PATCH `{ name?, notifications?: { "<종류>": bool } }` �
 | 출시 전 | 새 rel `logout`(me, POST → 204) · `delete-account`(settings, DELETE → 204). 그 뒤 예전 토큰은 401 | 설정 탭에 로그아웃·탈퇴 |
 | 출시 전 | 영상 `status` 에 `uploading` (올리는 중엔 `upload` 없음). 영상 붙이기·올리기는 사용자마다 10분에 20번 (넘으면 429) | 올리는 중 표시 |
 | 출시 전 | 달은 1900-01 ~ 2999-12, 범위 끝에서는 `prev`/`next` 없음 | — |
+| 영상 분리 | **영상은 일기와 따로**: 그 날 자원에 `record`(오늘이고 내 영상이 없을 때, 일기와 상관없음), `my-video`·`partner-video` 링크와 `_embedded['my-video']`·`_embedded['partner-video']`. 영상 주소는 `POST …/days/{date}/video` (예전 `POST /api/diaries/{id}/video` 는 없어졌다 — 링크로만 쓰면 영향 없음) | 그 날 화면은 일기 칸·영상 칸을 따로 그린다. 영상 촬영 버튼은 day 의 `record` 로 |
+| 영상 분리 | 영상에 `date`·`isMine`, 링크 `day`(항상), `diary`(그 날 그 사람의 일기가 있을 때만) | `diary` 링크가 없을 수 있다 |
+| 영상 분리 | 일기의 `record` 는 오늘 일기에만 (예전엔 지난 일기에도) | — |
 | 하드닝 | 영상 `content` 가 `Range` 를 받는다 (206 · 416, `Accept-Ranges: bytes`) | 모바일: 플레이어에 Bearer 헤더만 주면 됨 |
 | 하드닝 | 영상 `upload` 가 크면 연결을 끊지 않고 413, 동시에 두 번 올리면 409 | 413·409 를 네트워크 오류와 구분해 안내 |
 
@@ -269,13 +279,13 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
   "_embedded": {
     "exchanges": [
       {
-        "id": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+        "id": "bcf5f033-4a75-46f7-8baa-fa747949d033",
         "partner": {
-          "id": "a60043bc-c6aa-4c85-ad7f-f0d023e620ab",
+          "id": "5782cbb4-e729-41f8-9837-ff8420d85cf9",
           "name": "보미"
         },
-        "createdAt": "2026-11-29T11:33:28.981Z",
-        "lastDiaryAt": "2026-11-29T11:33:29.039Z",
+        "createdAt": "2026-11-29T13:37:15.521Z",
+        "lastDiaryAt": "2026-11-29T13:37:15.616Z",
         "today": {
           "date": "2026-11-28",
           "mineSent": true,
@@ -285,20 +295,20 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
         "statusLabel": "교환 완료",
         "_links": {
           "self": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
             "title": "보미님과의 일기 교환"
           },
           "today": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
             "title": "오늘 두 사람의 일기"
           },
           "day": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/{date}",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/{date}",
             "title": "그 날 두 사람의 일기 (date=YYYY-MM-DD)",
             "templated": true
           },
           "calendar": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/calendar{?month}",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/calendar{?month}",
             "title": "이 교환의 달력 (month=YYYY-MM, 없으면 이번 달)",
             "templated": true
           }
@@ -315,12 +325,12 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "id": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+  "id": "bcf5f033-4a75-46f7-8baa-fa747949d033",
   "partner": {
-    "id": "a60043bc-c6aa-4c85-ad7f-f0d023e620ab",
+    "id": "5782cbb4-e729-41f8-9837-ff8420d85cf9",
     "name": "보미"
   },
-  "createdAt": "2026-11-29T11:33:28.981Z",
+  "createdAt": "2026-11-29T13:37:15.521Z",
   "lastDiaryAt": null,
   "today": {
     "date": "2026-11-28",
@@ -331,25 +341,25 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
   "statusLabel": null,
   "_links": {
     "self": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "보미님과의 일기 교환"
     },
     "today": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
       "title": "오늘 두 사람의 일기"
     },
     "day": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/{date}",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/{date}",
       "title": "그 날 두 사람의 일기 (date=YYYY-MM-DD)",
       "templated": true
     },
     "calendar": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/calendar{?month}",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/calendar{?month}",
       "title": "이 교환의 달력 (month=YYYY-MM, 없으면 이번 달)",
       "templated": true
     },
     "write": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/diaries",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/diaries",
       "method": "POST",
       "title": "오늘 일기 보내기"
     }
@@ -359,112 +369,158 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ### 일기 읽기 — 그 날 두 사람
 
-`examples/day.both-sent.json` — 교환의 `today` 또는 달력의 `day`. 상대 일기에 영상이 들어 있다
+`examples/day.both-sent.json` — 교환의 `today` 또는 달력의 `day`. 일기와 영상이 따로 들어 있다
 
 ```json
 {
   "date": "2026-11-28",
   "isToday": true,
-  "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+  "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
   "partner": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
   "mineSent": true,
   "partnerSent": true,
   "_links": {
     "self": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
       "title": "2026-11-28 두 사람의 일기"
     },
     "exchange": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "교환"
     },
     "prev": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-27",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-27",
       "title": "전날"
     },
     "my-diary": {
-      "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+      "href": "/api/diaries/b5cf4f98-7247-4295-9d44-0ddaa5b2ca6b",
       "title": "내 일기"
     },
     "partner-diary": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "title": "아리님이 보낸 일기"
+    },
+    "my-video": {
+      "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+      "title": "내 영상"
+    },
+    "partner-video": {
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "title": "아리님의 영상"
     }
   },
   "_embedded": {
     "my-diary": {
-      "id": "97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+      "id": "b5cf4f98-7247-4295-9d44-0ddaa5b2ca6b",
       "date": "2026-11-28",
       "body": "보미의 하루.",
       "lines": 1,
       "isMine": true,
       "author": {
-        "id": "a60043bc-c6aa-4c85-ad7f-f0d023e620ab",
+        "id": "5782cbb4-e729-41f8-9837-ff8420d85cf9",
         "name": "보미"
       },
-      "createdAt": "2026-11-29T11:33:29.039Z",
-      "updatedAt": "2026-11-29T11:33:29.039Z",
+      "createdAt": "2026-11-29T13:37:15.616Z",
+      "updatedAt": "2026-11-29T13:37:15.616Z",
       "_links": {
         "self": {
-          "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+          "href": "/api/diaries/b5cf4f98-7247-4295-9d44-0ddaa5b2ca6b",
           "title": "보미님의 2026-11-28 일기"
         },
         "exchange": {
-          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
           "title": "교환"
         },
         "day": {
-          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
           "title": "그 날 두 사람의 일기"
         },
         "edit": {
-          "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299",
+          "href": "/api/diaries/b5cf4f98-7247-4295-9d44-0ddaa5b2ca6b",
           "method": "PATCH",
           "title": "오늘 일기 고치기"
         },
-        "record": {
-          "href": "/api/diaries/97b17b6d-3dfe-463a-b6e4-075f4dee1299/video",
-          "method": "POST",
-          "title": "5초 영상 붙이기"
-        }
-      }
-    },
-    "partner-diary": {
-      "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
-      "date": "2026-11-28",
-      "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
-      "lines": 3,
-      "isMine": false,
-      "author": {
-        "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
-        "name": "아리"
-      },
-      "createdAt": "2026-11-29T11:33:28.999Z",
-      "updatedAt": "2026-11-29T11:33:28.999Z",
-      "_links": {
-        "self": {
-          "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-          "title": "아리님의 2026-11-28 일기"
-        },
-        "exchange": {
-          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
-          "title": "교환"
-        },
-        "day": {
-          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
-          "title": "그 날 두 사람의 일기"
-        },
         "video": {
-          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
           "title": "영상"
         }
       },
       "_embedded": {
         "video": {
-          "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+          "id": "14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "date": "2026-11-28",
+          "isMine": true,
+          "status": "ready",
+          "durationMs": 3200,
+          "recordedAt": "2026-11-28T06:10:00.000Z",
+          "time": "15:10",
+          "contentType": "video/mp4",
+          "size": 4,
+          "_links": {
+            "self": {
+              "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+              "title": "영상"
+            },
+            "day": {
+              "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+              "title": "그 날 두 사람의 일기·영상"
+            },
+            "diary": {
+              "href": "/api/diaries/b5cf4f98-7247-4295-9d44-0ddaa5b2ca6b",
+              "title": "같은 날 이 사람의 일기"
+            },
+            "content": {
+              "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6/content",
+              "title": "영상 재생",
+              "type": "video/mp4"
+            },
+            "remove": {
+              "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+              "method": "DELETE",
+              "title": "영상 지우기"
+            }
+          }
+        }
+      }
+    },
+    "partner-diary": {
+      "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "date": "2026-11-28",
+      "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
+      "lines": 3,
+      "isMine": false,
+      "author": {
+        "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
+        "name": "아리"
+      },
+      "createdAt": "2026-11-29T13:37:15.545Z",
+      "updatedAt": "2026-11-29T13:37:15.545Z",
+      "_links": {
+        "self": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "아리님의 2026-11-28 일기"
+        },
+        "exchange": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
+          "title": "교환"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기"
+        },
+        "video": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        }
+      },
+      "_embedded": {
+        "video": {
+          "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "date": "2026-11-28",
+          "isMine": false,
           "status": "ready",
           "durationMs": 4800,
           "recordedAt": "2026-11-28T05:07:00.000Z",
@@ -473,19 +529,88 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
           "size": 4,
           "_links": {
             "self": {
-              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
               "title": "영상"
             },
+            "day": {
+              "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+              "title": "그 날 두 사람의 일기·영상"
+            },
             "diary": {
-              "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-              "title": "이 영상이 붙은 일기"
+              "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+              "title": "같은 날 이 사람의 일기"
             },
             "content": {
-              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
               "title": "영상 재생",
               "type": "video/mp4"
             }
           }
+        }
+      }
+    },
+    "my-video": {
+      "id": "14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+      "date": "2026-11-28",
+      "isMine": true,
+      "status": "ready",
+      "durationMs": 3200,
+      "recordedAt": "2026-11-28T06:10:00.000Z",
+      "time": "15:10",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "diary": {
+          "href": "/api/diaries/b5cf4f98-7247-4295-9d44-0ddaa5b2ca6b",
+          "title": "같은 날 이 사람의 일기"
+        },
+        "content": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
+        },
+        "remove": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "method": "DELETE",
+          "title": "영상 지우기"
+        }
+      }
+    },
+    "partner-video": {
+      "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "date": "2026-11-28",
+      "isMine": false,
+      "status": "ready",
+      "durationMs": 4800,
+      "recordedAt": "2026-11-28T05:07:00.000Z",
+      "time": "14:07",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "diary": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "같은 날 이 사람의 일기"
+        },
+        "content": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
         }
       }
     }
@@ -495,76 +620,82 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ### 일기 읽기 — 상대가 아직 안 보냄
 
-`examples/day.partner-not-sent.json` — `partner-diary` 링크와 embed 가 없다
+`examples/day.partner-not-sent.json` — `partner-diary` 링크와 embed 가 없다. 내 영상이 없으면 `record`
 
 ```json
 {
   "date": "2026-11-28",
   "isToday": true,
-  "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+  "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
   "partner": {
-    "id": "a60043bc-c6aa-4c85-ad7f-f0d023e620ab",
+    "id": "5782cbb4-e729-41f8-9837-ff8420d85cf9",
     "name": "보미"
   },
   "mineSent": true,
   "partnerSent": false,
   "_links": {
     "self": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
       "title": "2026-11-28 두 사람의 일기"
     },
     "exchange": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "교환"
     },
     "prev": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-27",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-27",
       "title": "전날"
     },
     "my-diary": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "title": "내 일기"
+    },
+    "my-video": {
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "title": "내 영상"
     }
   },
   "_embedded": {
     "my-diary": {
-      "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
+      "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
       "date": "2026-11-28",
       "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
       "lines": 3,
       "isMine": true,
       "author": {
-        "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+        "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
         "name": "아리"
       },
-      "createdAt": "2026-11-29T11:33:28.999Z",
-      "updatedAt": "2026-11-29T11:33:28.999Z",
+      "createdAt": "2026-11-29T13:37:15.545Z",
+      "updatedAt": "2026-11-29T13:37:15.545Z",
       "_links": {
         "self": {
-          "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
           "title": "아리님의 2026-11-28 일기"
         },
         "exchange": {
-          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
           "title": "교환"
         },
         "day": {
-          "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
           "title": "그 날 두 사람의 일기"
         },
         "edit": {
-          "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
           "method": "PATCH",
           "title": "오늘 일기 고치기"
         },
         "video": {
-          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
           "title": "영상"
         }
       },
       "_embedded": {
         "video": {
-          "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+          "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "date": "2026-11-28",
+          "isMine": true,
           "status": "ready",
           "durationMs": 4800,
           "recordedAt": "2026-11-28T05:07:00.000Z",
@@ -573,24 +704,238 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
           "size": 4,
           "_links": {
             "self": {
-              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
               "title": "영상"
             },
+            "day": {
+              "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+              "title": "그 날 두 사람의 일기·영상"
+            },
             "diary": {
-              "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-              "title": "이 영상이 붙은 일기"
+              "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+              "title": "같은 날 이 사람의 일기"
             },
             "content": {
-              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
               "title": "영상 재생",
               "type": "video/mp4"
             },
             "remove": {
-              "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
               "method": "DELETE",
               "title": "영상 지우기"
             }
           }
+        }
+      }
+    },
+    "my-video": {
+      "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "date": "2026-11-28",
+      "isMine": true,
+      "status": "ready",
+      "durationMs": 4800,
+      "recordedAt": "2026-11-28T05:07:00.000Z",
+      "time": "14:07",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "diary": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "같은 날 이 사람의 일기"
+        },
+        "content": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
+        },
+        "remove": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "method": "DELETE",
+          "title": "영상 지우기"
+        }
+      }
+    }
+  }
+}
+```
+
+### 그 날 — 내 일기 없이 영상만
+
+`examples/day.video-only.json` — `my-video` 는 있고 `my-diary` 는 없다. `mineSent` 는 false, `write` 는 있다
+
+```json
+{
+  "date": "2026-11-28",
+  "isToday": true,
+  "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
+  "partner": {
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
+    "name": "아리"
+  },
+  "mineSent": false,
+  "partnerSent": true,
+  "_links": {
+    "self": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+      "title": "2026-11-28 두 사람의 일기"
+    },
+    "exchange": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
+      "title": "교환"
+    },
+    "prev": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-27",
+      "title": "전날"
+    },
+    "partner-diary": {
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "title": "아리님이 보낸 일기"
+    },
+    "my-video": {
+      "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+      "title": "내 영상"
+    },
+    "partner-video": {
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "title": "아리님의 영상"
+    },
+    "write": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/diaries",
+      "method": "POST",
+      "title": "오늘 일기 보내기"
+    }
+  },
+  "_embedded": {
+    "partner-diary": {
+      "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "date": "2026-11-28",
+      "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
+      "lines": 3,
+      "isMine": false,
+      "author": {
+        "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
+        "name": "아리"
+      },
+      "createdAt": "2026-11-29T13:37:15.545Z",
+      "updatedAt": "2026-11-29T13:37:15.545Z",
+      "_links": {
+        "self": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "아리님의 2026-11-28 일기"
+        },
+        "exchange": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
+          "title": "교환"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기"
+        },
+        "video": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        }
+      },
+      "_embedded": {
+        "video": {
+          "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "date": "2026-11-28",
+          "isMine": false,
+          "status": "ready",
+          "durationMs": 4800,
+          "recordedAt": "2026-11-28T05:07:00.000Z",
+          "time": "14:07",
+          "contentType": "video/mp4",
+          "size": 4,
+          "_links": {
+            "self": {
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+              "title": "영상"
+            },
+            "day": {
+              "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+              "title": "그 날 두 사람의 일기·영상"
+            },
+            "diary": {
+              "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+              "title": "같은 날 이 사람의 일기"
+            },
+            "content": {
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
+              "title": "영상 재생",
+              "type": "video/mp4"
+            }
+          }
+        }
+      }
+    },
+    "my-video": {
+      "id": "14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+      "date": "2026-11-28",
+      "isMine": true,
+      "status": "ready",
+      "durationMs": 3200,
+      "recordedAt": "2026-11-28T06:10:00.000Z",
+      "time": "15:10",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "content": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
+        },
+        "remove": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "method": "DELETE",
+          "title": "영상 지우기"
+        }
+      }
+    },
+    "partner-video": {
+      "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "date": "2026-11-28",
+      "isMine": false,
+      "status": "ready",
+      "durationMs": 4800,
+      "recordedAt": "2026-11-28T05:07:00.000Z",
+      "time": "14:07",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "diary": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "같은 날 이 사람의 일기"
+        },
+        "content": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
         }
       }
     }
@@ -600,41 +945,41 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ### 일기 — 내가 오늘 쓴 것
 
-`examples/diary.mine-today.json` — `edit` · `record`(영상 칸이 비었을 때)
+`examples/diary.mine-today.json` — `edit` · `record`(오늘이고 내 영상이 없을 때)
 
 ```json
 {
-  "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
+  "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
   "date": "2026-11-28",
   "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
   "lines": 3,
   "isMine": true,
   "author": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.999Z",
-  "updatedAt": "2026-11-29T11:33:28.999Z",
+  "createdAt": "2026-11-29T13:37:15.545Z",
+  "updatedAt": "2026-11-29T13:37:15.545Z",
   "_links": {
     "self": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "title": "아리님의 2026-11-28 일기"
     },
     "exchange": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "교환"
     },
     "day": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
       "title": "그 날 두 사람의 일기"
     },
     "edit": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "method": "PATCH",
       "title": "오늘 일기 고치기"
     },
     "record": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027/video",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28/video",
       "method": "POST",
       "title": "5초 영상 붙이기"
     }
@@ -648,38 +993,40 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
+  "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
   "date": "2026-11-28",
   "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
   "lines": 3,
   "isMine": false,
   "author": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.999Z",
-  "updatedAt": "2026-11-29T11:33:28.999Z",
+  "createdAt": "2026-11-29T13:37:15.545Z",
+  "updatedAt": "2026-11-29T13:37:15.545Z",
   "_links": {
     "self": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "title": "아리님의 2026-11-28 일기"
     },
     "exchange": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "교환"
     },
     "day": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
       "title": "그 날 두 사람의 일기"
     },
     "video": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "title": "영상"
     }
   },
   "_embedded": {
     "video": {
-      "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+      "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "date": "2026-11-28",
+      "isMine": false,
       "status": "ready",
       "durationMs": 4800,
       "recordedAt": "2026-11-28T05:07:00.000Z",
@@ -688,15 +1035,19 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
       "size": 4,
       "_links": {
         "self": {
-          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
           "title": "영상"
         },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
         "diary": {
-          "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-          "title": "이 영상이 붙은 일기"
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "같은 날 이 사람의 일기"
         },
         "content": {
-          "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
           "title": "영상 재생",
           "type": "video/mp4"
         }
@@ -708,11 +1059,13 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ### 영상 — 올리기 전
 
-`examples/video.awaiting-upload.json` — `upload` (PUT, type)
+`examples/video.awaiting-upload.json` — `upload` (PUT, type), `day`
 
 ```json
 {
-  "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+  "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+  "date": "2026-11-28",
+  "isMine": true,
   "status": "awaiting_upload",
   "durationMs": 4800,
   "recordedAt": "2026-11-28T05:07:00.000Z",
@@ -721,21 +1074,25 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
   "size": null,
   "_links": {
     "self": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "title": "영상"
     },
+    "day": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+      "title": "그 날 두 사람의 일기·영상"
+    },
     "diary": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-      "title": "이 영상이 붙은 일기"
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "title": "같은 날 이 사람의 일기"
     },
     "upload": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
       "method": "PUT",
       "title": "영상 바이트 올리기 (본문 = 파일 그대로)",
       "type": "video/mp4"
     },
     "remove": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "method": "DELETE",
       "title": "영상 지우기"
     }
@@ -749,7 +1106,9 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "id": "f62ac561-acdc-432e-b821-d66acdb332a2",
+  "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+  "date": "2026-11-28",
+  "isMine": true,
   "status": "ready",
   "durationMs": 4800,
   "recordedAt": "2026-11-28T05:07:00.000Z",
@@ -758,20 +1117,24 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
   "size": 4,
   "_links": {
     "self": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "title": "영상"
     },
+    "day": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+      "title": "그 날 두 사람의 일기·영상"
+    },
     "diary": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
-      "title": "이 영상이 붙은 일기"
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "title": "같은 날 이 사람의 일기"
     },
     "content": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2/content",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
       "title": "영상 재생",
       "type": "video/mp4"
     },
     "remove": {
-      "href": "/api/videos/f62ac561-acdc-432e-b821-d66acdb332a2",
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
       "method": "DELETE",
       "title": "영상 지우기"
     }
@@ -781,7 +1144,7 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ### 달력
 
-`examples/calendar.json` — 둘 다 보낸 날 both, 한쪽만 one
+`examples/calendar.json` — 둘 다 보낸 날 both, 한쪽만 one (일기 기준)
 
 ```json
 {
@@ -809,9 +1172,9 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
         "_embedded": {
           "exchanges": [
             {
-              "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+              "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
               "partner": {
-                "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+                "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
                 "name": "아리"
               },
               "mineSent": true,
@@ -819,11 +1182,11 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
               "state": "both",
               "_links": {
                 "day": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
                   "title": "2026-11-28 아리님과의 일기"
                 },
                 "exchange": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
                   "title": "교환"
                 }
               }
@@ -838,9 +1201,9 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
         "_embedded": {
           "exchanges": [
             {
-              "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+              "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
               "partner": {
-                "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+                "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
                 "name": "아리"
               },
               "mineSent": false,
@@ -848,11 +1211,11 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
               "state": "one",
               "_links": {
                 "day": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-29",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-29",
                   "title": "2026-11-29 아리님과의 일기"
                 },
                 "exchange": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
                   "title": "교환"
                 }
               }
@@ -871,26 +1234,26 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "code": "JK_VMEQOqUsQhbfMg3pT-nVh",
   "title": "일기 교환 초대장",
   "status": "pending",
   "inviter": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.965Z",
+  "createdAt": "2026-11-29T13:37:15.503Z",
   "respondedAt": null,
   "_links": {
     "self": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh",
       "title": "아리님의 일기 교환 초대장"
     },
     "share": {
-      "href": "https://diary.example.com/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "href": "https://diary.example.com/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh",
       "title": "상대에게 보낼 초대장 링크"
     },
     "cancel": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI/cancel",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh/cancel",
       "method": "POST",
       "title": "초대 거둬들이기"
     }
@@ -904,18 +1267,18 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "code": "JK_VMEQOqUsQhbfMg3pT-nVh",
   "title": "일기 교환 초대장",
   "status": "pending",
   "inviter": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.965Z",
+  "createdAt": "2026-11-29T13:37:15.503Z",
   "respondedAt": null,
   "_links": {
     "self": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh",
       "title": "아리님의 일기 교환 초대장"
     },
     "kakao-login": {
@@ -933,27 +1296,27 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "code": "JK_VMEQOqUsQhbfMg3pT-nVh",
   "title": "일기 교환 초대장",
   "status": "pending",
   "inviter": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.965Z",
+  "createdAt": "2026-11-29T13:37:15.503Z",
   "respondedAt": null,
   "_links": {
     "self": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh",
       "title": "아리님의 일기 교환 초대장"
     },
     "accept": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI/accept",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh/accept",
       "method": "POST",
       "title": "초대 수락하고 일기 교환 시작"
     },
     "decline": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI/decline",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh/decline",
       "method": "POST",
       "title": "초대 거절"
     }
@@ -967,22 +1330,22 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "code": "JK_VMEQOqUsQhbfMg3pT-nVh",
   "title": "일기 교환 초대장",
   "status": "accepted",
   "inviter": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.965Z",
+  "createdAt": "2026-11-29T13:37:15.503Z",
   "respondedAt": "2026-11-28T03:00:00.000Z",
   "_links": {
     "self": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh",
       "title": "아리님의 일기 교환 초대장"
     },
     "exchange": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "시작된 일기 교환"
     }
   }
@@ -1050,25 +1413,25 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
   "_embedded": {
     "notifications": [
       {
-        "id": "0dea33c8-c931-49df-b54c-18e4977a8f75",
+        "id": "49d866cd-83f5-4858-9ac9-f56b26c5d303",
         "type": "partner-diary",
         "message": "보미님이 오늘 일기를 보냈어요",
-        "createdAt": "2026-11-29T11:33:29.039Z",
+        "createdAt": "2026-11-29T13:37:15.616Z",
         "_links": {
           "target": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
             "title": "알림이 가리키는 곳"
           }
         }
       },
       {
-        "id": "ccecf7f8-8b6f-443f-abb2-6f90b10db4c2",
+        "id": "55df2a1a-96c9-460b-a0f3-9e00802d2a26",
         "type": "invitation-accepted",
         "message": "보미님이 일기 교환 초대를 수락했어요",
-        "createdAt": "2026-11-29T11:33:28.983Z",
+        "createdAt": "2026-11-29T13:37:15.524Z",
         "_links": {
           "target": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
             "title": "알림이 가리키는 곳"
           }
         }
@@ -1148,11 +1511,11 @@ rel 이름과 응답 모양(속성·`_links`·`_embedded`)은 바뀌지 않았�
 
 ```json
 {
-  "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+  "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
   "email": null,
   "name": "아리",
   "role": "user",
-  "createdAt": "2026-11-29T11:33:28.942Z",
+  "createdAt": "2026-11-29T13:37:15.479Z",
   "_links": {
     "self": {
       "href": "/api/me",

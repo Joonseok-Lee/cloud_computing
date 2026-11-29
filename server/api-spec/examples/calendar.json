@@ -23,9 +23,9 @@
         "_embedded": {
           "exchanges": [
             {
-              "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+              "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
               "partner": {
-                "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+                "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
                 "name": "아리"
               },
               "mineSent": true,
@@ -33,11 +33,11 @@
               "state": "both",
               "_links": {
                 "day": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
                   "title": "2026-11-28 아리님과의 일기"
                 },
                 "exchange": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
                   "title": "교환"
                 }
               }
@@ -52,9 +52,9 @@
         "_embedded": {
           "exchanges": [
             {
-              "exchangeId": "00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+              "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
               "partner": {
-                "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+                "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
                 "name": "아리"
               },
               "mineSent": false,
@@ -62,11 +62,11 @@
               "state": "one",
               "_links": {
                 "day": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-29",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-29",
                   "title": "2026-11-29 아리님과의 일기"
                 },
                 "exchange": {
-                  "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+                  "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
                   "title": "교환"
                 }
               }

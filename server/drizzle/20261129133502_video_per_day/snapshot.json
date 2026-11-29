@@ -1,0 +1,311 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a2fa6559-caaa-447c-a4b6-e849332e3579",
+  "prevIds": [
+    "a282ea3e-ad51-4722-a155-eddc0659310c"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "videos"
+      ],
+      "writes": [
+        "s|fk|public.videos.videos_diary_id_diaries_id_fkey",
+        "n|fk|public.videos.videos_diary_id_diaries_id_fkey",
+        "e|fk|public.videos.videos_diary_id_diaries_id_fkey",
+        "n|con|public.videos.videos_diary_id_diaries_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "e|col|public.videos.diary_id"
+      ]
+    },
+    {
+      "statementType": "drop_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "videos"
+      ],
+      "writes": [
+        "s|uq|public.videos.videos_diary_id_key",
+        "n|uq|public.videos.videos_diary_id_key",
+        "e|uq|public.videos.videos_diary_id_key",
+        "n|con|public.videos.videos_diary_id_key",
+        "n|rel|public.videos_diary_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "e|col|public.videos.diary_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.videos.diary_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "exchange_id"
+      ],
+      "writes": [
+        "s|col|public.videos.exchange_id",
+        "n|col|public.videos.exchange_id",
+        "e|col|public.videos.exchange_id"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "author_id"
+      ],
+      "writes": [
+        "s|col|public.videos.author_id",
+        "n|col|public.videos.author_id",
+        "e|col|public.videos.author_id"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "date"
+      ],
+      "writes": [
+        "s|col|public.videos.date",
+        "n|col|public.videos.date",
+        "e|col|public.videos.date"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "videos",
+        "diary_id"
+      ],
+      "writes": [
+        "s|col|public.videos.diary_id",
+        "n|col|public.videos.diary_id",
+        "e|col|public.videos.diary_id"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "videos"
+      ],
+      "writes": [
+        "s|uq|public.videos.videos_one_per_day",
+        "n|uq|public.videos.videos_one_per_day",
+        "e|uq|public.videos.videos_one_per_day",
+        "n|con|public.videos.videos_one_per_day",
+        "n|rel|public.videos_one_per_day"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "n|col|public.videos.exchange_id",
+        "n|col|public.videos.author_id",
+        "n|col|public.videos.date"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "videos"
+      ],
+      "writes": [
+        "s|fk|public.videos.videos_exchange_id_exchanges_id_fkey",
+        "n|fk|public.videos.videos_exchange_id_exchanges_id_fkey",
+        "e|fk|public.videos.videos_exchange_id_exchanges_id_fkey",
+        "n|con|public.videos.videos_exchange_id_exchanges_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "n|tbl|public.exchanges",
+        "n|sch|public",
+        "n|col|public.videos.exchange_id",
+        "n|col|public.exchanges.id",
+        "e|uniqueness|public.exchanges.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "videos"
+      ],
+      "writes": [
+        "s|fk|public.videos.videos_author_id_users_id_fkey",
+        "n|fk|public.videos.videos_author_id_users_id_fkey",
+        "e|fk|public.videos.videos_author_id_users_id_fkey",
+        "n|con|public.videos.videos_author_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.videos",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.videos.author_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "exchange_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "videos_exchange_id_exchanges_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "exchange_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "exchanges",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "videos_author_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "author_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "videos",
+        "name": "videos_one_per_day",
+        "nameExplicit": true,
+        "columns": [
+          "exchange_id",
+          "author_id",
+          "date"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"videos\",\"diary_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"videos\",\"videos_diary_id_diaries_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"videos\",\"videos_diary_id_key\"]"
+    }
+  ]
+}

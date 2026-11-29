@@ -125,7 +125,7 @@ export class AdminController {
   private async userResource(admin: AuthUser, user: AuthUser) {
     const exchange = user.id === admin.id ? null : await this.exchanges.findBetween(admin.id, user.id);
     const sentToday = exchange
-      ? (await this.exchanges.day(exchange.id, this.clock.today())).some((d) => d.diary.authorId === admin.id)
+      ? (await this.exchanges.day(exchange.id, this.clock.today())).diaries.some((d) => d.diary.authorId === admin.id)
       : false;
     return hal({ id: user.id, email: user.email, name: user.name, role: user.role, createdAt: user.createdAt })
       .link('self', routes.adminUser(user.id), user.email ? `${user.name} (${user.email})` : user.name)

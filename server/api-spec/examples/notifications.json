@@ -13,25 +13,25 @@
   "_embedded": {
     "notifications": [
       {
-        "id": "0dea33c8-c931-49df-b54c-18e4977a8f75",
+        "id": "49d866cd-83f5-4858-9ac9-f56b26c5d303",
         "type": "partner-diary",
         "message": "보미님이 오늘 일기를 보냈어요",
-        "createdAt": "2026-11-29T11:33:29.039Z",
+        "createdAt": "2026-11-29T13:37:15.616Z",
         "_links": {
           "target": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
             "title": "알림이 가리키는 곳"
           }
         }
       },
       {
-        "id": "ccecf7f8-8b6f-443f-abb2-6f90b10db4c2",
+        "id": "55df2a1a-96c9-460b-a0f3-9e00802d2a26",
         "type": "invitation-accepted",
         "message": "보미님이 일기 교환 초대를 수락했어요",
-        "createdAt": "2026-11-29T11:33:28.983Z",
+        "createdAt": "2026-11-29T13:37:15.524Z",
         "_links": {
           "target": {
-            "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+            "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
             "title": "알림이 가리키는 곳"
           }
         }

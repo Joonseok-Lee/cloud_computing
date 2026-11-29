@@ -1,25 +1,25 @@
 {
-  "code": "_O1ZEtu9fCYqqUFfXHxuiTTI",
+  "code": "JK_VMEQOqUsQhbfMg3pT-nVh",
   "title": "일기 교환 초대장",
   "status": "pending",
   "inviter": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.965Z",
+  "createdAt": "2026-11-29T13:37:15.503Z",
   "respondedAt": null,
   "_links": {
     "self": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh",
       "title": "아리님의 일기 교환 초대장"
     },
     "accept": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI/accept",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh/accept",
       "method": "POST",
       "title": "초대 수락하고 일기 교환 시작"
     },
     "decline": {
-      "href": "/api/invitations/_O1ZEtu9fCYqqUFfXHxuiTTI/decline",
+      "href": "/api/invitations/JK_VMEQOqUsQhbfMg3pT-nVh/decline",
       "method": "POST",
       "title": "초대 거절"
     }

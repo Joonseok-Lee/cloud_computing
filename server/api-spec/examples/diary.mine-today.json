@@ -1,35 +1,35 @@
 {
-  "id": "d0e61715-1ece-492d-8208-5b5de43f9027",
+  "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
   "date": "2026-11-28",
   "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
   "lines": 3,
   "isMine": true,
   "author": {
-    "id": "0b0a4a0a-8c73-4789-b2c3-17e06de76e18",
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
     "name": "아리"
   },
-  "createdAt": "2026-11-29T11:33:28.999Z",
-  "updatedAt": "2026-11-29T11:33:28.999Z",
+  "createdAt": "2026-11-29T13:37:15.545Z",
+  "updatedAt": "2026-11-29T13:37:15.545Z",
   "_links": {
     "self": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "title": "아리님의 2026-11-28 일기"
     },
     "exchange": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
       "title": "교환"
     },
     "day": {
-      "href": "/api/exchanges/00ef2a4b-2f7d-4990-902e-73c3b2a1652c/days/2026-11-28",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
       "title": "그 날 두 사람의 일기"
     },
     "edit": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027",
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
       "method": "PATCH",
       "title": "오늘 일기 고치기"
     },
     "record": {
-      "href": "/api/diaries/d0e61715-1ece-492d-8208-5b5de43f9027/video",
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28/video",
       "method": "POST",
       "title": "5초 영상 붙이기"
     }

@@ -8,7 +8,6 @@ import {
   HttpCode,
   Param,
   Patch,
-  Post,
   Put,
   Req,
   Res,
@@ -17,7 +16,7 @@ import {
 import { CurrentUser } from '@nestjs/authentication';
 import { Clock } from '../common/clock.js';
 import { uuidParam } from '../common/params.js';
-import { type RecordVideo, type WriteDiary, recordVideoSchema, writeDiarySchema } from '../diaries/diary-rules.js';
+import { type WriteDiary, writeDiarySchema } from '../diaries/diary-rules.js';
 import type { AuthUser } from '../users/user.js';
 import { parseRange } from '../videos/range.js';
 import { DiariesService } from './diaries.service.js';
@@ -31,8 +30,14 @@ export class DiariesController {
   ) {}
 
   @Get(':id')
-  async get(@CurrentUser() user: AuthUser, @Param('id', { schema: uuidParam }) id: string) {
-    return diaryResource(await this.diaries.get(user.id, id), this.clock.today());
+  async get(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: uuidParam }) id: string,
+  ) {
+    return diaryResource(
+      await this.diaries.get(user.id, id),
+      this.clock.today(),
+    );
   }
 
   @Patch(':id')
@@ -41,16 +46,10 @@ export class DiariesController {
     @Param('id', { schema: uuidParam }) id: string,
     @Body({ schema: writeDiarySchema }) body: WriteDiary,
   ) {
-    return diaryResource(await this.diaries.edit(user.id, id, body.body), this.clock.today());
-  }
-
-  @Post(':id/video')
-  async record(
-    @CurrentUser() user: AuthUser,
-    @Param('id', { schema: uuidParam }) id: string,
-    @Body({ schema: recordVideoSchema }) body: RecordVideo,
-  ) {
-    return videoResource(await this.diaries.record(user.id, id, body));
+    return diaryResource(
+      await this.diaries.edit(user.id, id, body.body),
+      this.clock.today(),
+    );
   }
 }
 
@@ -59,14 +58,24 @@ export class VideosController {
   constructor(private readonly diaries: DiariesService) {}
 
   @Get(':id')
-  async get(@CurrentUser() user: AuthUser, @Param('id', { schema: uuidParam }) id: string) {
+  async get(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: uuidParam }) id: string,
+  ) {
     return videoResource(await this.diaries.video(user.id, id));
   }
 
   /** 본문이 곧 파일이다 (multipart 아님). Content-Type 은 record 때 밝힌 것과 같아야 한다 */
   @Put(':id/content')
-  async upload(@CurrentUser() user: AuthUser, @Param('id', { schema: uuidParam }) id: string, @Req() req: Request) {
-    const headers = { contentType: req.headers['content-type'], contentLength: req.headers['content-length'] };
+  async upload(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: uuidParam }) id: string,
+    @Req() req: Request,
+  ) {
+    const headers = {
+      contentType: req.headers['content-type'],
+      contentLength: req.headers['content-length'],
+    };
     return videoResource(await this.diaries.upload(user.id, id, headers, req));
   }
 
@@ -85,9 +94,17 @@ export class VideosController {
       res.status(416).setHeader('Content-Range', `bytes */${size}`);
       return;
     }
-    const { stream } = await this.diaries.openContent(video.storageKey, range ?? undefined);
+    const { stream } = await this.diaries.openContent(
+      video.storageKey,
+      range ?? undefined,
+    );
     if (range) {
-      res.status(206).setHeader('Content-Range', `bytes ${range.start}-${range.end}/${size}`);
+      res
+        .status(206)
+        .setHeader(
+          'Content-Range',
+          `bytes ${range.start}-${range.end}/${size}`,
+        );
     }
     const length = range ? range.end - range.start + 1 : size;
     return new StreamableFile(stream, { type: video.contentType, length });
@@ -95,7 +112,10 @@ export class VideosController {
 
   @Delete(':id')
   @HttpCode(204)
-  async remove(@CurrentUser() user: AuthUser, @Param('id', { schema: uuidParam }) id: string) {
+  async remove(
+    @CurrentUser() user: AuthUser,
+    @Param('id', { schema: uuidParam }) id: string,
+  ) {
     await this.diaries.removeVideo(user.id, id);
   }
 }

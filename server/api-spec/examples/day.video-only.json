@@ -1,0 +1,168 @@
+{
+  "date": "2026-11-28",
+  "isToday": true,
+  "exchangeId": "bcf5f033-4a75-46f7-8baa-fa747949d033",
+  "partner": {
+    "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
+    "name": "아리"
+  },
+  "mineSent": false,
+  "partnerSent": true,
+  "_links": {
+    "self": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+      "title": "2026-11-28 두 사람의 일기"
+    },
+    "exchange": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
+      "title": "교환"
+    },
+    "prev": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-27",
+      "title": "전날"
+    },
+    "partner-diary": {
+      "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "title": "아리님이 보낸 일기"
+    },
+    "my-video": {
+      "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+      "title": "내 영상"
+    },
+    "partner-video": {
+      "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "title": "아리님의 영상"
+    },
+    "write": {
+      "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/diaries",
+      "method": "POST",
+      "title": "오늘 일기 보내기"
+    }
+  },
+  "_embedded": {
+    "partner-diary": {
+      "id": "00ae2105-c17c-4036-b71f-263afb5d13fa",
+      "date": "2026-11-28",
+      "body": "오늘은 비가 왔다.\n우산을 두고 나왔다.\n그래도 좋았다.",
+      "lines": 3,
+      "isMine": false,
+      "author": {
+        "id": "ecd88543-701d-411d-852a-caf358b8f4b3",
+        "name": "아리"
+      },
+      "createdAt": "2026-11-29T13:37:15.545Z",
+      "updatedAt": "2026-11-29T13:37:15.545Z",
+      "_links": {
+        "self": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "아리님의 2026-11-28 일기"
+        },
+        "exchange": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033",
+          "title": "교환"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기"
+        },
+        "video": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        }
+      },
+      "_embedded": {
+        "video": {
+          "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "date": "2026-11-28",
+          "isMine": false,
+          "status": "ready",
+          "durationMs": 4800,
+          "recordedAt": "2026-11-28T05:07:00.000Z",
+          "time": "14:07",
+          "contentType": "video/mp4",
+          "size": 4,
+          "_links": {
+            "self": {
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+              "title": "영상"
+            },
+            "day": {
+              "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+              "title": "그 날 두 사람의 일기·영상"
+            },
+            "diary": {
+              "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+              "title": "같은 날 이 사람의 일기"
+            },
+            "content": {
+              "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
+              "title": "영상 재생",
+              "type": "video/mp4"
+            }
+          }
+        }
+      }
+    },
+    "my-video": {
+      "id": "14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+      "date": "2026-11-28",
+      "isMine": true,
+      "status": "ready",
+      "durationMs": 3200,
+      "recordedAt": "2026-11-28T06:10:00.000Z",
+      "time": "15:10",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "content": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
+        },
+        "remove": {
+          "href": "/api/videos/14689917-e439-4b8f-a4cb-9edea8fc1cc6",
+          "method": "DELETE",
+          "title": "영상 지우기"
+        }
+      }
+    },
+    "partner-video": {
+      "id": "224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+      "date": "2026-11-28",
+      "isMine": false,
+      "status": "ready",
+      "durationMs": 4800,
+      "recordedAt": "2026-11-28T05:07:00.000Z",
+      "time": "14:07",
+      "contentType": "video/mp4",
+      "size": 4,
+      "_links": {
+        "self": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51",
+          "title": "영상"
+        },
+        "day": {
+          "href": "/api/exchanges/bcf5f033-4a75-46f7-8baa-fa747949d033/days/2026-11-28",
+          "title": "그 날 두 사람의 일기·영상"
+        },
+        "diary": {
+          "href": "/api/diaries/00ae2105-c17c-4036-b71f-263afb5d13fa",
+          "title": "같은 날 이 사람의 일기"
+        },
+        "content": {
+          "href": "/api/videos/224f4f22-e7bf-4032-97cd-2bf6f4e42a51/content",
+          "title": "영상 재생",
+          "type": "video/mp4"
+        }
+      }
+    }
+  }
+}

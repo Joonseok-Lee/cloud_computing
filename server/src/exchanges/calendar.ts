@@ -1,12 +1,21 @@
 import { BadRequestException } from '@nestjs/common';
-import { type Month, formatMonth, monthInRange, parseMonth, shiftMonth } from '../common/dates.js';
+import {
+  type Month,
+  formatMonth,
+  monthInRange,
+  parseMonth,
+  shiftMonth,
+} from '../common/dates.js';
 import { hal } from '../hal/hal.js';
 import { routes } from '../hal/routes.js';
 import type { ExchangeView } from './exchanges.service.js';
 
 export function monthOrToday(value: string | undefined, today: string): Month {
   const month = parseMonth(value ?? today.slice(0, 7));
-  if (!month) throw new BadRequestException('month 는 YYYY-MM 이에요 (1900-01 ~ 2999-12)');
+  if (!month)
+    throw new BadRequestException(
+      'month 는 YYYY-MM 이에요 (1900-01 ~ 2999-12)',
+    );
   return month;
 }
 
@@ -30,22 +39,31 @@ export function calendarDays(
   const exchangeById = new Map(exchanges.map((e) => [e.exchange.id, e]));
 
   return [...byDate.keys()].sort().map((date) => {
-    const entries = [...byDate.get(date)!.entries()].map(([exchangeId, authors]) => {
-      const view = exchangeById.get(exchangeId)!;
-      const mine = authors.has(viewerId);
-      const partnerSent = authors.has(view.partner.id);
-      return hal({
-        exchangeId,
-        partner: view.partner,
-        mineSent: mine,
-        partnerSent,
-        state: mine && partnerSent ? ('both' as const) : ('one' as const),
-      })
-        .link('day', routes.exchangeDay(exchangeId, date), `${date} ${view.partner.name}님과의 일기`)
-        .link('exchange', routes.exchange(exchangeId), '교환');
-    });
+    const entries = [...byDate.get(date)!.entries()].map(
+      ([exchangeId, authors]) => {
+        const view = exchangeById.get(exchangeId)!;
+        const mine = authors.has(viewerId);
+        const partnerSent = authors.has(view.partner.id);
+        return hal({
+          exchangeId,
+          partner: view.partner,
+          mineSent: mine,
+          partnerSent,
+          state: mine && partnerSent ? ('both' as const) : ('one' as const),
+        })
+          .link(
+            'day',
+            routes.exchangeDay(exchangeId, date),
+            `${date} ${view.partner.name}님과의 일기`,
+          )
+          .link('exchange', routes.exchange(exchangeId), '교환');
+      },
+    );
     const both = entries.some((e) => e.toJSON().state === 'both');
-    return hal({ date, state: both ? ('both' as const) : ('one' as const) }).embed('exchanges', entries);
+    return hal({
+      date,
+      state: both ? ('both' as const) : ('one' as const),
+    }).embed('exchanges', entries);
   });
 }
 
@@ -60,9 +78,12 @@ export function calendarResource(
   const next = shiftMonth(month, 1);
   return hal({ month: m })
     .link('self', hrefFor(m), `${m} 달력`)
-    .when(monthInRange(prev), (r) => r.link('prev', hrefFor(formatMonth(prev)), '지난달'))
-    .when(monthInRange(next), (r) => r.link('next', hrefFor(formatMonth(next)), '다음 달'))
+    .when(monthInRange(prev), (r) =>
+      r.link('prev', hrefFor(formatMonth(prev)), '지난달'),
+    )
+    .when(monthInRange(next), (r) =>
+      r.link('next', hrefFor(formatMonth(next)), '다음 달'),
+    )
     .when(!!extra, (r) => extra!(r))
     .embed('days', days);
 }
-

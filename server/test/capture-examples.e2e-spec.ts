@@ -62,6 +62,13 @@ describe.skipIf(!process.env.CAPTURE_EXAMPLES)('예시 캡처', () => {
 
     const bl = await bomi.follow(await bomi.root(), 'exchanges');
     const bex = await bomi.follow(bl._embedded.exchanges[0], 'self');
+    // 보미는 일기 없이 영상만 먼저 붙인다
+    const bomiToday = await bomi.follow(bex, 'today');
+    const clip = await bomi.follow(bomiToday, 'record', {
+      body: { durationMs: 3200, recordedAt: '2026-11-28T06:10:00Z', contentType: 'video/mp4' },
+    });
+    await bomi.follow(clip, 'upload', { raw: Buffer.from('fake'), contentType: 'video/mp4' });
+    save('day.video-only', await bomi.follow(await bomi.follow(bex, 'self'), 'today'));
     await bomi.follow(bex, 'write', { body: { body: '보미의 하루.' } });
     const day = await bomi.follow(await bomi.follow(bex, 'self'), 'today');
     save('day.both-sent', day);
