@@ -6,6 +6,8 @@ import type { Clip } from '../components/Clip';
 /** 그 날(day) 자원의 rel · _embedded 이름 */
 export const MY_DIARY = 'my-diary';
 export const PARTNER_DIARY = 'partner-diary';
+export const MY_VIDEO = 'my-video';
+export const PARTNER_VIDEO = 'partner-video';
 
 /** uploading: 누군가 올리는 중 (그동안 upload 링크 없음), 실패하면 awaiting_upload 로 돌아간다 */
 export type Video = Resource<{ status: 'awaiting_upload' | 'uploading' | 'ready'; time: string; durationMs: number }>;
@@ -25,38 +27,33 @@ export type Day = Resource<{
   partnerSent: boolean;
 }>;
 
-async function clipOf(client: Client, who: Clip['who'], name: string, diary?: Diary): Promise<Clip> {
-  const video = embeddedOne<Video>(diary, 'video');
+async function clipOf(client: Client, who: Clip['who'], name: string, video?: Video): Promise<Clip> {
   if (!video || video.status !== 'ready' || !hasLink(video, 'content')) {
     return { who, name, empty: true };
   }
   return { who, name, postedAt: video.time, source: await client.media(video, 'content') };
 }
 
+/** 영상은 일기와 따로 — 그 날의 partner-video · my-video (일기를 안 썼어도 있을 수 있다). */
 export async function clipsOf(client: Client, day: Day): Promise<Clip[]> {
-  const partner = embeddedOne<Diary>(day, PARTNER_DIARY);
-  const mine = embeddedOne<Diary>(day, MY_DIARY);
   return Promise.all([
-    clipOf(client, 'partner', day.partner.name, partner),
-    clipOf(client, 'me', '나', mine),
+    clipOf(client, 'partner', day.partner.name, embeddedOne<Video>(day, PARTNER_VIDEO)),
+    clipOf(client, 'me', '나', embeddedOne<Video>(day, MY_VIDEO)),
   ]);
 }
 
 /**
- * 촬영할 수 있나: 내 일기에 record 링크가 있거나,
- * 올리다 만 내 영상(awaiting_upload)에 upload 링크가 있을 때 (그때는 그 영상으로 다시 올린다).
+ * 촬영할 수 있나 (내 일기를 썼는지와 상관없다):
+ *  - 그 날 자원에 record 링크가 있으면 (오늘이고 내 영상이 아직 없을 때) 그 날에 붙인다.
+ *  - 올리다 만 내 영상(awaiting_upload)에 upload 링크가 있으면 그 영상으로 다시 올린다.
  */
-export function recordable(day: Day): { diary: Diary; video?: Video } | undefined {
-  const mine = embeddedOne<Diary>(day, MY_DIARY);
-  if (!mine) {
-    return undefined;
+export function recordable(day: Day): { from: Day; video?: Video } | undefined {
+  if (hasLink(day, 'record')) {
+    return { from: day };
   }
-  if (hasLink(mine, 'record')) {
-    return { diary: mine };
-  }
-  const video = embeddedOne<Video>(mine, 'video');
+  const video = embeddedOne<Video>(day, MY_VIDEO);
   if (video && video.status === 'awaiting_upload' && hasLink(video, 'upload')) {
-    return { diary: mine, video };
+    return { from: day, video };
   }
   return undefined;
 }

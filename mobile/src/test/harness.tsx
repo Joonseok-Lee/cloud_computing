@@ -73,3 +73,12 @@ export async function renderScreen(
   );
   return { ...utils, calls, client };
 }
+
+/** 객체에서 키를 뺀 복사본 (테스트 픽스처를 고칠 때) */
+export function without<T extends object>(o: T, ...keys: string[]): T {
+  const copy = { ...o } as Record<string, unknown>;
+  for (const k of keys) {
+    delete copy[k];
+  }
+  return copy as T;
+}

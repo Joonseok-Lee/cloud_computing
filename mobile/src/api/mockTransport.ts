@@ -83,7 +83,7 @@ const routes: Array<[string, RegExp, Handler, { open?: boolean }?]> = [
       return ok({ ...diaryMine, body: String(body ?? '') });
     },
   ],
-  ['POST', /^\/api\/diaries\/[^/]+\/video$/, () => ok(videoAwaiting, 201)],
+  ['POST', /^\/api\/exchanges\/[^/]+\/days\/[\d-]+\/video$/, () => ok(videoAwaiting, 201)],
   ['GET', /^\/api\/videos\/[^/]+$/, () => ok(videoReady)],
   ['PUT', /^\/api\/videos\/[^/]+\/content$/, () => ok(videoReady)],
   ['DELETE', /^\/api\/videos\/[^/]+$/, () => ({ status: 204, body: null })],

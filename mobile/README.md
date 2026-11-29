@@ -53,10 +53,10 @@ npm run ios -- --device # 실기기만 (시뮬레이터·에뮬레이터는 로�
 |---|---|---|
 | 온보딩 (카카오 로그인) | `AuthScreen` | 진입점 `kakao-login` |
 | 교환 목록 (탭) | `ExchangesScreen` | `exchanges` → 줄마다 `today`, '새 교환'은 `invitations` |
-| 일기 상세 (일기 · 영상) | `DiaryScreen` | `today` / `day` → `_embedded['partner-diary']` · `['my-diary']`. '내 일기 쓰기'는 `write`, 촬영 칩은 내 일기의 `record`(또는 올리다 만 영상의 `upload`), 재생은 영상의 `content` |
+| 일기 상세 (일기 · 영상) | `DiaryScreen` | `today` / `day` → 일기는 `_embedded['partner-diary']`, 영상은 일기와 따로 `_embedded['partner-video']` · `['my-video']`. '내 일기 쓰기'는 `write`, 촬영 칩은 그 날의 `record`(내 일기 없이도, 또는 올리다 만 영상의 `upload`), 재생은 영상의 `content` |
 | 영상 전체 화면 | `ClipScreen` | 위와 같음 |
 | 일기 쓰기 | `WriteScreen` | `write` (POST `{ body }`) |
-| 영상 촬영 (전체 프레임, 5초) | `RecordScreen` | `record` (POST 메타) → `upload` (PUT 바이트). 올리기가 실패하면 `upload` 만 다시 |
+| 영상 촬영 (전체 프레임, 5초) | `RecordScreen` | 그 날의 `record` (POST 메타) → `upload` (PUT 바이트). 올리기가 실패하면 `upload` 만 다시, 새로 찍었으면 `remove` 뒤 다시 `record` |
 | 새 교환 (초대장) | `InviteScreen` | `invitations` → 보낸 초대장의 `share`, 없으면 `create` |
 | 받은 초대 | `InviteAcceptScreen` | 공유 링크 그대로 → `accept` · `decline` / `kakao-login` / `exchange` |
 | 달력 (탭) | `CalendarScreen` | 교환의 `calendar` (`{?month}`) → `prev` · `next`, 날짜는 `day` → `_embedded.partner` |

@@ -1,7 +1,7 @@
 /**
  * 영상 촬영. 카메라가 화면 전체(full frame). 위에 녹화 진행 막대와 '뒤로', 아래에 '다시 찍기' · 녹화 버튼 · '완료'를
  * 바탕 띠 없이 얹는다(글자 그림자만). 안내 문구 없음. 5초가 되면 저절로 멈춘다.
- * 완료 = record 링크로 메타데이터 → 받은 영상의 upload 링크로 파일 바이트.
+ * 완료 = 그 날의 record 링크로 메타데이터 → 받은 영상의 upload 링크로 파일 바이트. 내 일기를 안 써도 된다.
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
@@ -21,8 +21,9 @@ import type { ScreenProps } from '../navigation/types';
 import { CLIP_SECONDS, radius, size, space, type as t, useColors, useReducedMotion } from '../theme';
 import { errorText } from './parts';
 
-export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resource; video?: Resource }>) {
-  const { diary } = route.params;
+export function RecordScreen({ navigation, route }: ScreenProps<{ from: Resource; video?: Resource }>) {
+  /** record 링크가 있는 그 날 자원 (내 일기가 없어도 된다) */
+  const { from: day } = route.params;
   const { client } = useSession();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -40,7 +41,7 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
   const pending = useRef<{ video: Resource; take: string | null } | null>(
     route.params.video ? { video: route.params.video, take: null } : null,
   );
-  const canRecord = hasLink(diary, 'record') || hasLink(route.params.video, 'upload');
+  const canRecord = hasLink(day, 'record') || hasLink(route.params.video, 'upload');
 
   // 권한은 화면을 열 때 한 번만 묻는다
   useEffect(() => {
@@ -96,14 +97,14 @@ export function RecordScreen({ navigation, route }: ScreenProps<{ diary: Resourc
     }
     setPhase('sending');
     try {
-      let from: Resource = diary;
+      let from: Resource = day;
       if (pending.current && pending.current.take !== take.path) {
-        // 다른 촬영본의 메타데이터 — 지우고 일기를 다시 읽어 record 링크를 받는다
+        // 다른 촬영본의 메타데이터 — 지우고 그 날을 다시 읽어 record 링크를 받는다
         if (hasLink(pending.current.video, 'remove')) {
           await client.follow(pending.current.video, 'remove');
         }
         pending.current = null;
-        from = await client.follow(diary, 'self');
+        from = await client.follow(day, 'self');
       }
       if (!pending.current) {
         const video = await client.follow(from, 'record', {

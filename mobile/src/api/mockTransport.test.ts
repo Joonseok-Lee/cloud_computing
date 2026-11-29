@@ -39,13 +39,13 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     expect(hasLink(again, 'write')).toBe(false);
   });
 
-  it('영상: record → upload → ready', async () => {
+  it('영상: 그 날의 record → upload → ready (일기 없이)', async () => {
     const client = setup();
     await client.signIn(await client.root(), 'kakao-login', { accessToken: 'k' });
-    const diary = {
-      _links: { record: { href: '/api/diaries/d1/video', method: 'POST' } },
+    const day = {
+      _links: { record: { href: '/api/exchanges/e1/days/2026-11-28/video', method: 'POST' } },
     };
-    const video = await client.follow(diary, 'record', {
+    const video = await client.follow(day, 'record', {
       body: { durationMs: 4800, recordedAt: '2026-11-28T05:07:00.000Z', contentType: 'video/mp4' },
     });
     expect(video.status).toBe('awaiting_upload');
