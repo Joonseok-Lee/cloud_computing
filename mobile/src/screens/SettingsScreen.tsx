@@ -27,7 +27,7 @@ export function SettingsScreen({ navigation }: ScreenProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const settings = useResource(() => client.follow<Settings>(root!, 'settings'), [client, root]);
-  const list = useResource(() => client.follow<{ count: number }>(root!, 'exchanges'), [client, root]);
+  const list = useResource(() => client.follow<{ total: number }>(root!, 'exchanges'), [client, root]);
 
   useEffect(() => navigation.addListener?.('focus', () => settings.reload()), [navigation, settings.reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -103,7 +103,7 @@ export function SettingsScreen({ navigation }: ScreenProps) {
           {list.data ? (
             <SettingsRow
               label="교환 상대"
-              value={`${list.data.count}명`}
+              value={`${list.data.total}명`}
               onPress={() => navigation.navigate('Exchanges')}
             />
           ) : null}
@@ -134,6 +134,13 @@ export function SettingsScreen({ navigation }: ScreenProps) {
 
         <SettingsGroup title="계정">
           <SettingsRow label="로그아웃" onPress={signOut} />
+          {hasLink(s, 'delete-account') ? (
+            <SettingsRow
+              label="계정 삭제"
+              description="교환한 일기와 영상이 모두 지워져요"
+              onPress={() => navigation.navigate('DeleteAccount', { settings: s })}
+            />
+          ) : null}
         </SettingsGroup>
       </ScrollView>
     </Screen>

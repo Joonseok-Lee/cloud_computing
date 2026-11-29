@@ -14,7 +14,7 @@ import { SwipePager } from '../components/SwipePager';
 import { formatDay, formatTime } from '../format';
 import type { ScreenProps } from '../navigation/types';
 import { space } from '../theme';
-import { clipsOf, recordable, type Day, type Diary } from './clips';
+import { PARTNER_DIARY, clipsOf, recordable, type Day, type Diary } from './clips';
 import { BackHeader, BottomAction, ErrorView, Loading, Screen } from './parts';
 
 export function DiaryScreen({
@@ -40,7 +40,7 @@ export function DiaryScreen({
 
   const d = day.data as Day | null;
   const name = d?.partner.name ?? partnerName;
-  const partner = embeddedOne<Diary>(d, 'partner');
+  const partner = embeddedOne<Diary>(d, PARTNER_DIARY);
   const mine = d ? recordable(d) : undefined;
 
   const shownClips: Clip[] | null = clips

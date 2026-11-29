@@ -4,6 +4,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { fakeNavigation, renderScreen } from '../test/harness';
 import settings from '../../../server/api-spec/examples/settings.json';
 import exchanges from '../../../server/api-spec/examples/exchanges.json';
+import me from '../../../server/api-spec/examples/me.json';
 
 const routes = {
   'GET /api/settings': settings,
@@ -17,11 +18,11 @@ const routes = {
 describe('설정', () => {
   it('제목 없이 프로필 → 교환 → 알림 → 계정', async () => {
     await renderScreen(<SettingsScreen navigation={fakeNavigation()} route={{ params: undefined }} />, routes);
-    expect(await screen.findByText('보미')).toBeOnTheScreen();
+    expect(await screen.findByText(settings.name)).toBeOnTheScreen();
     expect(screen.getByText('교환')).toBeOnTheScreen();
     expect(screen.getByText('알림')).toBeOnTheScreen();
     expect(screen.getByText('계정')).toBeOnTheScreen();
-    expect(await screen.findByRole('button', { name: '교환 상대, 1명' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: `교환 상대, ${exchanges.total}명` })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: '로그아웃' })).toBeOnTheScreen();
   });
 
@@ -53,13 +54,45 @@ describe('설정', () => {
     await fireEvent.press(await screen.findByRole('button', { name: '새 교환 초대' }));
     expect(navigation.navigate).toHaveBeenCalledWith('Invite');
     await fireEvent.press(screen.getByRole('button', { name: /닉네임 바꾸기/ }));
-    expect(navigation.navigate).toHaveBeenCalledWith('Profile', { settings: expect.objectContaining({ name: '보미' }) });
+    expect(navigation.navigate).toHaveBeenCalledWith('Profile', { settings: expect.objectContaining({ name: settings.name }) });
   });
 
-  it('계정 삭제 링크가 API 에 없으므로 계정 삭제 줄을 두지 않는다', async () => {
-    await renderScreen(<SettingsScreen navigation={fakeNavigation()} route={{ params: undefined }} />, routes);
-    await screen.findByText('보미');
+  it('delete-account 링크가 있으면 계정 삭제 줄 → 확인 화면으로 (바로 지우지 않는다)', async () => {
+    const navigation = fakeNavigation();
+    const { calls } = await renderScreen(<SettingsScreen navigation={navigation} route={{ params: undefined }} />, routes);
+    await fireEvent.press(await screen.findByRole('button', { name: /계정 삭제/ }));
+    expect(navigation.navigate).toHaveBeenCalledWith('DeleteAccount', { settings: expect.objectContaining({ name: settings.name }) });
+    expect(calls.some(c => c.method === 'DELETE')).toBe(false);
+  });
+
+  it('delete-account 링크가 없으면 계정 삭제 줄도 없다', async () => {
+    const noDelete = { ...settings, _links: { self: settings._links.self, me: settings._links.me, update: settings._links.update } };
+    await renderScreen(<SettingsScreen navigation={fakeNavigation()} route={{ params: undefined }} />, { ...routes, 'GET /api/settings': noDelete });
+    await screen.findByText(settings.name);
     expect(screen.queryByText('계정 삭제')).not.toBeOnTheScreen();
+  });
+
+  it('로그아웃은 me 의 logout 링크(POST)를 부르고 토큰을 지운다', async () => {
+    const { calls, client } = await renderScreen(<SettingsScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
+      ...routes,
+      'GET /api/me': me,
+      [`POST ${me._links.logout.href}`]: () => ({ status: 204 }),
+      'GET /api': { name: 'x', signedIn: false, _links: { self: { href: '/api' } } },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: '로그아웃' }));
+    await waitFor(() => expect(calls.some(c => c.method === 'POST' && c.url.endsWith(me._links.logout.href))).toBe(true));
+    expect((await client.authHeaders()).Authorization).toBeUndefined();
+  });
+
+  it('로그아웃 요청이 실패해도 이 기기에서는 로그아웃된다', async () => {
+    const { client } = await renderScreen(<SettingsScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
+      ...routes,
+      'GET /api/me': me,
+      [`POST ${me._links.logout.href}`]: () => ({ status: 500, body: { statusCode: 500, message: 'x' } }),
+      'GET /api': { name: 'x', signedIn: false, _links: { self: { href: '/api' } } },
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: '로그아웃' }));
+    await waitFor(async () => expect((await client.authHeaders()).Authorization).toBeUndefined());
   });
 
   it('알림을 바꾸지 못하면 문구로 알리고 스위치는 그대로', async () => {

@@ -55,6 +55,8 @@ const routes: Array<[string, RegExp, Handler, { open?: boolean }?]> = [
   ['GET', /^\/api$/, req => ok(req.headers.Authorization ? rootSignedIn : rootAnonymous), { open: true }],
   ['POST', /^\/api\/auth\/kakao$/, () => ok(token), { open: true }],
   ['GET', /^\/api\/me$/, () => ok(me)],
+  ['DELETE', /^\/api\/me$/, () => ({ status: 204, body: null })],
+  ['POST', /^\/api\/auth\/logout$/, () => ({ status: 204, body: null })],
   ['GET', /^\/api\/exchanges$/, () => ok(exchanges)],
   ['GET', /^\/api\/exchanges\/[^/]+$/, (_r, _m, s) => ok(s.wrote ? exchangeDone : exchangeWrite)],
   [

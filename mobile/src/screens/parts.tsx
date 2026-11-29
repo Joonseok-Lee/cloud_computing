@@ -62,6 +62,9 @@ export function Loading() {
 }
 
 export function errorText(e: unknown): string {
+  if (e instanceof ApiError && e.status === 429) {
+    return '잠시 뒤에 다시 해 주세요';
+  }
   if (e instanceof ApiError) {
     return e.messages.map(m => m.replace(/^\w+: /, '')).join('\n');
   }

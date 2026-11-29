@@ -12,13 +12,14 @@ import { TAB_BAR_CLEARANCE } from '../components/TabBar';
 import { firstLine, formatListTime } from '../format';
 import type { ScreenProps } from '../navigation/types';
 import { radius, size, space, type as t, useColors } from '../theme';
+import { MY_DIARY, PARTNER_DIARY } from './clips';
 import { ErrorView, Loading, Screen } from './parts';
 
 export type Exchange = Resource<{
   id: string;
   partner: { id: string; name: string };
   lastDiaryAt: string | null;
-  today: { date: string; mine: boolean; partner: boolean };
+  today: { date: string; mineSent: boolean; partnerSent: boolean };
   status: 'completed' | null;
   statusLabel: string | null;
 }>;
@@ -82,7 +83,7 @@ export function ExchangesScreen({ navigation }: ScreenProps) {
 /** 한 줄. 미리보기는 그 교환의 오늘(today)을 따라가 상대 일기 첫 줄, 없으면 "나: " + 내 일기 첫 줄. */
 function Row({ exchange, onPress }: { exchange: Exchange; onPress?: () => void }) {
   const { client } = useSession();
-  const someone = exchange.today.mine || exchange.today.partner;
+  const someone = exchange.today.mineSent || exchange.today.partnerSent;
   const [preview, setPreview] = useState<string>(someone ? '' : '아직 오늘의 일기가 없어요');
 
   const load = useCallback(async () => {
@@ -91,8 +92,8 @@ function Row({ exchange, onPress }: { exchange: Exchange; onPress?: () => void }
     }
     try {
       const day = await client.follow(exchange, 'today');
-      const partner = embeddedOne<Diary>(day, 'partner');
-      const mine = embeddedOne<Diary>(day, 'mine');
+      const partner = embeddedOne<Diary>(day, PARTNER_DIARY);
+      const mine = embeddedOne<Diary>(day, MY_DIARY);
       setPreview(partner ? firstLine(partner.body) : mine ? `나: ${firstLine(mine.body)}` : '아직 오늘의 일기가 없어요');
     } catch {
       setPreview('');

@@ -42,7 +42,7 @@ describe('새 교환 (초대장)', () => {
 
   it('보낸 초대장이 없으면 create 링크로 하나 만든다', async () => {
     const { calls } = await renderScreen(<InviteScreen navigation={fakeNavigation()} route={{ params: undefined }} />, {
-      'GET /api/invitations': { count: 0, _links: invitations._links },
+      'GET /api/invitations': { total: 0, _links: invitations._links },
       'POST /api/invitations': () => ({ status: 201, body: invInviter }),
       'GET /api/me': me,
     });

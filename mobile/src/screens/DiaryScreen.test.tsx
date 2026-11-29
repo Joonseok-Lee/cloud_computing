@@ -37,7 +37,7 @@ describe('일기 상세', () => {
     expect(await screen.findByText(/오늘은 비가 왔다/)).toBeOnTheScreen();
     expect(screen.getByText('아리 님과의 일기')).toBeOnTheScreen();
     expect(screen.getByText('11월 28일 토요일')).toBeOnTheScreen();
-    const sent = formatTime(new Date(dayBoth._embedded.partner.createdAt));
+    const sent = formatTime(new Date(dayBoth._embedded['partner-diary'].createdAt));
     expect(screen.getByText(`${sent}에 보냄`)).toBeOnTheScreen();
   });
 
@@ -75,7 +75,7 @@ describe('일기 상세', () => {
     expect(await screen.findByText('14:07')).toBeOnTheScreen();
     await fireEvent.press(await screen.findByRole('button', { name: /눌러서 촬영/ }));
     expect(navigation.navigate).toHaveBeenCalledWith('Record', {
-      diary: expect.objectContaining({ id: dayBoth._embedded.mine.id }),
+      diary: expect.objectContaining({ id: dayBoth._embedded['my-diary'].id }),
     });
     expect(navigation.navigate.mock.calls[0][1].video).toBeUndefined();
   });
@@ -110,11 +110,11 @@ describe('일기 상세', () => {
 
   it('내 영상이 올리다 만 채(awaiting_upload, upload 링크)면 내 칸에서 다시 올리러 간다', async () => {
     const awaiting = {
-      ...dayBoth._embedded.mine,
-      _links: { ...dayBoth._embedded.mine._links, record: undefined },
-      _embedded: { video: { ...dayBoth._embedded.partner._embedded.video, status: 'awaiting_upload', _links: { self: { href: '/api/videos/v' }, upload: { href: '/api/videos/v/content', method: 'PUT', type: 'video/mp4' } } } },
+      ...dayBoth._embedded['my-diary'],
+      _links: { ...dayBoth._embedded['my-diary']._links, record: undefined },
+      _embedded: { video: { ...dayBoth._embedded['partner-diary']._embedded.video, status: 'awaiting_upload', _links: { self: { href: '/api/videos/v' }, upload: { href: '/api/videos/v/content', method: 'PUT', type: 'video/mp4' } } } },
     };
-    const day = { ...dayBoth, _embedded: { ...dayBoth._embedded, mine: awaiting } };
+    const day = { ...dayBoth, _embedded: { ...dayBoth._embedded, 'my-diary': awaiting } };
     const { navigation, r } = open(day);
     await r;
     await fireEvent.press(await screen.findByRole('button', { name: /눌러서 촬영/ }));
@@ -122,5 +122,17 @@ describe('일기 상세', () => {
       diary: expect.objectContaining({ id: awaiting.id }),
       video: expect.objectContaining({ status: 'awaiting_upload' }),
     });
+  });
+
+  it('내 영상을 누가 올리는 중(uploading, upload 링크 없음)이면 촬영 칩이 없다', async () => {
+    const mine = dayBoth._embedded['my-diary'];
+    const uploading = {
+      ...mine,
+      _links: { ...mine._links, record: undefined },
+      _embedded: { video: { ...dayBoth._embedded['partner-diary']._embedded.video, status: 'uploading', _links: { self: { href: '/api/videos/v' } } } },
+    };
+    await open({ ...dayBoth, _embedded: { ...dayBoth._embedded, 'my-diary': uploading } }).r;
+    await screen.findByText(dayBoth._embedded['partner-diary']._embedded.video.time);
+    expect(screen.queryByText('눌러서 촬영')).not.toBeOnTheScreen();
   });
 });

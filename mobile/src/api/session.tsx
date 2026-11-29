@@ -3,7 +3,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Client } from './client';
-import type { Linked, Resource } from './hal';
+import { hasLink, type Linked, type Resource } from './hal';
 
 type Root = Resource<{ signedIn?: boolean; name?: string }>;
 
@@ -94,9 +94,21 @@ export function SessionProvider({
           apply(r);
         }
       },
+      /** me 의 logout 링크가 있으면 서버에서도 끊는다 (모든 기기). 실패해도 이 기기에서는 로그아웃. */
       signOut: async () => {
-        await client.signOut();
-        await reload();
+        try {
+          if (root && hasLink(root, 'me')) {
+            const me = await client.follow(root, 'me');
+            if (hasLink(me, 'logout')) {
+              await client.follow(me, 'logout');
+            }
+          }
+        } catch {
+          // 이 기기의 토큰은 아래에서 지운다
+        } finally {
+          await client.signOut();
+          await reload();
+        }
       },
     }),
     [client, root, status, reload, apply],

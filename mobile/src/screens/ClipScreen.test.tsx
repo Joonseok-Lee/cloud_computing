@@ -13,7 +13,7 @@ describe('영상 전체 화면', () => {
     );
     const video = await screen.findByTestId('viewer-video-0');
     expect(video.props.source).toEqual({
-      uri: `https://diary.example.com${dayBoth._embedded.partner._embedded.video._links.content.href}`,
+      uri: `https://diary.example.com${dayBoth._embedded['partner-diary']._embedded.video._links.content.href}`,
       headers: { Authorization: 'Bearer test-token' },
     });
     expect(screen.getByText(dayBoth.partner.name)).toBeOnTheScreen();

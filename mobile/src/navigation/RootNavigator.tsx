@@ -20,6 +20,7 @@ import { ExchangesScreen } from '../screens/ExchangesScreen';
 import { InviteAcceptScreen } from '../screens/InviteAcceptScreen';
 import { InviteScreen } from '../screens/InviteScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
+import { DeleteAccountScreen } from '../screens/DeleteAccountScreen';
 import { RecordScreen } from '../screens/RecordScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { WriteScreen } from '../screens/WriteScreen';
@@ -147,6 +148,7 @@ export function RootNavigator() {
             />
             <Stack.Screen name="Invite" component={InviteScreen as never} />
             <Stack.Screen name="Profile" component={ProfileScreen as never} />
+            <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen as never} />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthScreen} />

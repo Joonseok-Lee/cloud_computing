@@ -59,7 +59,7 @@ describe('교환 목록', () => {
     const quiet = {
       ...exchanges,
       _embedded: {
-        exchanges: [{ ...EX, status: null, statusLabel: null, today: { date: '2026-11-28', mine: false, partner: false } }],
+        exchanges: [{ ...EX, status: null, statusLabel: null, today: { date: '2026-11-28', mineSent: false, partnerSent: false } }],
       },
     };
     await renderScreen(<ExchangesScreen navigation={navigation} route={{ params: undefined }} />, {
@@ -72,7 +72,7 @@ describe('교환 목록', () => {
   it('교환이 없으면 빈 화면 → 초대하기', async () => {
     const navigation = fakeNavigation();
     await renderScreen(<ExchangesScreen navigation={navigation} route={{ params: undefined }} />, {
-      'GET /api/exchanges': { count: 0, _links: exchanges._links },
+      'GET /api/exchanges': { total: 0, _links: exchanges._links },
     });
     expect(await screen.findByText('아직 일기를 주고받는 사람이 없어요')).toBeOnTheScreen();
     expect(screen.getByText('한 사람을 초대하면 오늘부터 하루 한 장씩 주고받아요.')).toBeOnTheScreen();

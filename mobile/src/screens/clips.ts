@@ -3,12 +3,17 @@ import type { Client } from '../api/client';
 import { embeddedOne, hasLink, type Resource } from '../api/hal';
 import type { Clip } from '../components/Clip';
 
-export type Video = Resource<{ status: 'awaiting_upload' | 'ready'; time: string; durationMs: number }>;
+/** 그 날(day) 자원의 rel · _embedded 이름 */
+export const MY_DIARY = 'my-diary';
+export const PARTNER_DIARY = 'partner-diary';
+
+/** uploading: 누군가 올리는 중 (그동안 upload 링크 없음), 실패하면 awaiting_upload 로 돌아간다 */
+export type Video = Resource<{ status: 'awaiting_upload' | 'uploading' | 'ready'; time: string; durationMs: number }>;
 export type Diary = Resource<{
   id: string;
   date: string;
   body: string;
-  mine: boolean;
+  isMine: boolean;
   author: { id: string; name: string };
   createdAt: string;
 }>;
@@ -29,8 +34,8 @@ async function clipOf(client: Client, who: Clip['who'], name: string, diary?: Di
 }
 
 export async function clipsOf(client: Client, day: Day): Promise<Clip[]> {
-  const partner = embeddedOne<Diary>(day, 'partner');
-  const mine = embeddedOne<Diary>(day, 'mine');
+  const partner = embeddedOne<Diary>(day, PARTNER_DIARY);
+  const mine = embeddedOne<Diary>(day, MY_DIARY);
   return Promise.all([
     clipOf(client, 'partner', day.partner.name, partner),
     clipOf(client, 'me', '나', mine),
@@ -42,7 +47,7 @@ export async function clipsOf(client: Client, day: Day): Promise<Clip[]> {
  * 올리다 만 내 영상(awaiting_upload)에 upload 링크가 있을 때 (그때는 그 영상으로 다시 올린다).
  */
 export function recordable(day: Day): { diary: Diary; video?: Video } | undefined {
-  const mine = embeddedOne<Diary>(day, 'mine');
+  const mine = embeddedOne<Diary>(day, MY_DIARY);
   if (!mine) {
     return undefined;
   }

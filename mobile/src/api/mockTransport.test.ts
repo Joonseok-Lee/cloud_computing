@@ -24,7 +24,7 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     const [first] = embedded(list, 'exchanges');
     expect(first).toMatchObject({ statusLabel: '교환 완료' });
     const day = await client.follow(first, 'today');
-    expect(hasLink(day, 'partner')).toBe(true);
+    expect(hasLink(day, 'partner-diary')).toBe(true);
   });
 
   it('오늘 일기를 쓰면 교환에서 write 가 사라진다', async () => {

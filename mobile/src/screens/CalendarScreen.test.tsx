@@ -69,7 +69,7 @@ describe('달력', () => {
   it('교환 상대가 없으면 빈 달력 + "교환을 시작하면 여기에 도장이 찍혀요" + 초대하기', async () => {
     const navigation = fakeNavigation();
     await renderScreen(<CalendarScreen navigation={navigation} route={{ params: undefined }} />, {
-      'GET /api/exchanges': { count: 0, _links: exchanges._links },
+      'GET /api/exchanges': { total: 0, _links: exchanges._links },
       'GET /api/calendar': { ...calendar, _embedded: { days: [] } },
     });
     expect(await screen.findByText('교환을 시작하면 여기에 도장이 찍혀요')).toBeOnTheScreen();

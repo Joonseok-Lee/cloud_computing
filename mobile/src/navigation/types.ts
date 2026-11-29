@@ -12,6 +12,7 @@ export type RootStackParamList = {
   Invite: undefined;
   InviteAccept: { href: string };
   Profile: { settings: Resource };
+  DeleteAccount: { settings: Resource };
 };
 
 export type TabParamList = {

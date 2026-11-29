@@ -16,14 +16,14 @@ import { clock } from '../clock';
 import { formatDay, monthKey, monthOf } from '../format';
 import type { ScreenProps } from '../navigation/types';
 import { radius, size, space, type as t, useColors } from '../theme';
-import type { Diary } from './clips';
+import { PARTNER_DIARY, type Diary } from './clips';
 import type { Exchange } from './ExchangesScreen';
 import { ErrorView, Loading, Screen } from './parts';
 
 type Entry = Resource<{
   exchangeId: string;
   partner: { name: string };
-  mine: boolean;
+  mineSent: boolean;
   partnerSent: boolean;
   state: 'both' | 'one';
 }>;
@@ -103,7 +103,7 @@ export function CalendarScreen({ navigation }: ScreenProps) {
     for (const d of days) {
       const n = Number(d.date.slice(8, 10));
       const e = entryOf(d);
-      m[n] = d.state === 'both' ? 'both' : e?.mine ? 'one-me' : 'one-partner';
+      m[n] = d.state === 'both' ? 'both' : e?.mineSent ? 'one-me' : 'one-partner';
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -215,7 +215,7 @@ function DayCard({
     entry && entry.partnerSent && hasLink(entry, 'day') ? () => client.follow(entry, 'day') : null,
     [client, entry],
   );
-  const partner = embeddedOne<Diary>(day.data, 'partner');
+  const partner = embeddedOne<Diary>(day.data, PARTNER_DIARY);
   return (
     <View
       accessibilityLabel={`${formatDay(date)} 일기`}

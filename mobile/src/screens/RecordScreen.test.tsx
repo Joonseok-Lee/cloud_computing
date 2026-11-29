@@ -95,4 +95,15 @@ describe('영상 촬영', () => {
   it('영상 파일은 mp4 로 신고한다', async () => {
     expect(camera.VIDEO_CONTENT_TYPE).toBe('video/mp4');
   });
+
+  it('429 면 "잠시 뒤에 다시 해 주세요"', async () => {
+    await renderScreen(<RecordScreen navigation={fakeNavigation()} route={{ params: { diary: diaryMine as never } }} />, {
+      [`POST ${diaryMine._links.record.href}`]: () => ({ status: 429, body: { statusCode: 429, message: 'Too Many Requests' } }),
+    });
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 시작' }));
+    await fireEvent.press(screen.getByRole('button', { name: '녹화 멈추기' }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByRole('button', { name: '완료' }));
+    expect(await screen.findByText('잠시 뒤에 다시 해 주세요')).toBeOnTheScreen();
+  });
 });
