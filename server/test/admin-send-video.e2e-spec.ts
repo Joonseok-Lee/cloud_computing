@@ -1,4 +1,4 @@
-import { Client, createTestApp, type Resource, type TestApp } from './support/app.js';
+import { Client, VIDEO_LIMIT, createTestApp, type Resource, type TestApp } from './support/app.js';
 import { specErrors } from './support/spec.js';
 
 /**
@@ -107,6 +107,49 @@ describe('관리자가 바로 보내는 5초 영상 (e2e)', () => {
       status: 204,
     });
     await admin.follow(user, 'send-video', { body: meta, status: 404 });
+  });
+
+  it('올리다 만 영상 자리는 today-video 로 남고(send-video 는 없다), 올리기가 실패해도 그 upload 로 이어 올린다', async () => {
+    await new Client(t.app).kakaoLogin('av-ena', '에나');
+    await admin.follow(await userAs(admin, '에나'), 'send-video', { body: meta });
+
+    let user = await userAs(admin, '에나');
+    expect(user._links['send-video']).toBeUndefined();
+    const slot = user._embedded['today-video'];
+    expect(slot).toMatchObject({ status: 'awaiting_upload', durationMs: 4000, contentType: 'video/mp4' });
+    expect(user._links['today-video'].href).toBe(slot._links.self.href);
+    expect(slot._links.upload).toMatchObject({ method: 'PUT', type: 'video/mp4' });
+    expect(slot._links.remove).toMatchObject({ method: 'DELETE' });
+
+    await admin.follow(slot, 'upload', { raw: Buffer.alloc(VIDEO_LIMIT + 1), contentType: 'video/mp4', status: 413 });
+    user = await userAs(admin, '에나');
+    expect(user._embedded['today-video']._links.upload).toBeDefined();
+
+    await admin.follow(user._embedded['today-video'], 'upload', { raw: Buffer.from('clip'), contentType: 'video/mp4' });
+    user = await userAs(admin, '에나');
+    expect(user._links['today-video']).toBeUndefined();
+    expect(user._embedded?.['today-video']).toBeUndefined();
+    expect(user._links['send-video']).toBeUndefined();
+  });
+
+  it('today-video 를 remove 로 지우면 send-video 가 다시 생긴다 (다른 파일로 다시 보내기)', async () => {
+    await new Client(t.app).kakaoLogin('av-fia', '피아');
+    await admin.follow(await userAs(admin, '피아'), 'send-video', { body: meta });
+    await admin.follow((await userAs(admin, '피아'))._embedded['today-video'], 'remove');
+
+    const user = await userAs(admin, '피아');
+    expect(user._links['today-video']).toBeUndefined();
+    expect(user._links['send-video']).toMatchObject({ method: 'POST' });
+  });
+
+  it('자기 자신에게는 id 를 대문자로 적어도 400 (send-video · send-diary)', async () => {
+    const self = await userAs(admin, '운영자');
+    const href = self._links.self.href.replace(self.id, String(self.id).toUpperCase());
+    const shouted = {
+      _links: { video: { href: `${href}/videos`, method: 'POST' }, diary: { href: `${href}/diaries`, method: 'POST' } },
+    } as unknown as Resource;
+    await admin.follow(shouted, 'video', { body: meta, status: 400 });
+    await admin.follow(shouted, 'diary', { body: { body: '나에게' }, status: 400 });
   });
 
   it('다음 날에는 다시 send-video 가 생긴다', async () => {

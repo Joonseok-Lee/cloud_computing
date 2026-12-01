@@ -1,4 +1,4 @@
-import { DIARY_MAX_LINES, countLines, diaryBodySchema } from './diary-rules.js';
+import { DIARY_MAX_LINES, UPLOAD_STALE_MS, canUpload, countLines, diaryBodySchema } from './diary-rules.js';
 
 describe('일기 본문 규칙', () => {
   it('한 장은 17줄이다', () => {
@@ -24,5 +24,23 @@ describe('일기 본문 규칙', () => {
 
   it('빈 본문은 거절한다', () => {
     expect(diaryBodySchema.safeParse('   ').success).toBe(false);
+  });
+});
+
+describe('영상 다시 올리기 규칙', () => {
+  const now = new Date('2026-11-28T03:00:00Z');
+  const ago = (ms: number) => new Date(now.getTime() - ms);
+
+  it('아직 안 올렸으면(awaiting_upload) 올릴 수 있다', () => {
+    expect(canUpload({ status: 'awaiting_upload', uploadStartedAt: null }, now)).toBe(true);
+  });
+
+  it('올리는 중이면 못 올리지만, 오래 멈춰 있으면 다시 올릴 수 있다', () => {
+    expect(canUpload({ status: 'uploading', uploadStartedAt: ago(60 * 1000) }, now)).toBe(false);
+    expect(canUpload({ status: 'uploading', uploadStartedAt: ago(UPLOAD_STALE_MS + 1) }, now)).toBe(true);
+  });
+
+  it('다 올렸으면(ready) 못 올린다', () => {
+    expect(canUpload({ status: 'ready', uploadStartedAt: null }, now)).toBe(false);
   });
 });

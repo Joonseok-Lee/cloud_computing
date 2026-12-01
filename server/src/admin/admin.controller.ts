@@ -14,7 +14,13 @@ import { z } from 'zod';
 import { assertAdmin } from '../auth/admin.js';
 import { Clock } from '../common/clock.js';
 import { uuidParam } from '../common/params.js';
-import { type RecordVideo, type WriteDiary, recordVideoSchema, writeDiarySchema } from '../diaries/diary-rules.js';
+import {
+  type RecordVideo,
+  type WriteDiary,
+  canUpload,
+  recordVideoSchema,
+  writeDiarySchema,
+} from '../diaries/diary-rules.js';
 import { DiariesService } from '../exchanges/diaries.service.js';
 import { ExchangesService } from '../exchanges/exchanges.service.js';
 import { diaryResource, videoResource } from '../exchanges/representations.js';
@@ -133,28 +139,43 @@ export class AdminController {
     return notificationTypeResource(type, false);
   }
 
-  /** 받는 사람과의 교환. 자기 자신이면 400, 없는 사용자면 404, 교환이 없으면 만든다 */
+  /** 받는 사람과의 교환. 없는 사용자면 404, 자기 자신이면 400, 교환이 없으면 만든다 */
   private async exchangeWith(admin: AuthUser, id: string) {
-    if (id === admin.id) throw new BadRequestException('자기 자신에게는 보낼 수 없어요');
     const user = await this.users.findById(id);
     if (!user) throw new NotFoundException('사용자를 찾을 수 없어요');
+    // 찾은 뒤에 비교한다: uuid 는 대소문자를 가리지 않아 주소의 id 문자열로는 자기 자신을 못 거른다
+    if (user.id === admin.id) throw new BadRequestException('자기 자신에게는 보낼 수 없어요');
     return this.exchanges.ensureBetween(admin.id, user.id);
   }
 
-  /** 자기 자신이 아니면: 오늘 일기를 아직 안 보냈으면 send-diary, 오늘 영상을 아직 안 보냈으면 send-video */
+  /**
+   * 자기 자신이 아니면: 오늘 일기를 아직 안 보냈으면 send-diary, 오늘 영상을 아직 안 보냈으면 send-video.
+   * 오늘 영상 자리는 만들었는데 바이트를 못 올렸으면(다시 올릴 수 있으면) today-video 로 그 자리를 준다 —
+   * upload 로 이어 올리거나 remove 로 지우고 send-video 를 다시 받는다.
+   */
   private async userResource(admin: AuthUser, user: AuthUser) {
     const exchange = user.id === admin.id ? null : await this.exchanges.findBetween(admin.id, user.id);
     const today = exchange ? await this.exchanges.day(exchange.id, this.clock.today()) : null;
-    const sentToday = !!today?.diaries.some((d) => d.diary.authorId === admin.id);
-    const videoToday = !!today?.videos.some((v) => v.authorId === admin.id);
+    const myDiary = today?.diaries.find((d) => d.diary.authorId === admin.id) ?? null;
+    const myVideo = today?.videos.find((v) => v.authorId === admin.id) ?? null;
+    const unfinished = myVideo && canUpload(myVideo, this.clock.now()) ? myVideo : null;
     return hal({ id: user.id, email: user.email, name: user.name, role: user.role, createdAt: user.createdAt })
       .link('self', routes.adminUser(user.id), user.email ? `${user.name} (${user.email})` : user.name)
       .when(!!exchange, (r) => r.link('exchange', routes.exchange(exchange!.id), '이 사용자와의 교환'))
-      .when(user.id !== admin.id && !sentToday, (r) =>
+      .when(user.id !== admin.id && !myDiary, (r) =>
         r.action('send-diary', 'POST', routes.adminUserDiaries(user.id), '초대 없이 바로 오늘 일기 보내기'),
       )
-      .when(user.id !== admin.id && !videoToday, (r) =>
+      .when(user.id !== admin.id && !myVideo, (r) =>
         r.action('send-video', 'POST', routes.adminUserVideos(user.id), '초대 없이 바로 오늘 5초 영상 보내기'),
+      )
+      .when(!!unfinished, (r) =>
+        r.link('today-video', routes.video(unfinished!.id), '오늘 보내다 만 영상 (upload 로 이어 올리기)'),
+      )
+      .embed(
+        'today-video',
+        unfinished
+          ? videoResource({ video: unfinished, viewerId: admin.id, diaryId: myDiary?.diary.id ?? null })
+          : null,
       );
   }
 }

@@ -20,7 +20,11 @@ import {
   users,
   videos,
 } from '../db/schema.js';
-import { type RecordVideo, videoMaxBytes } from '../diaries/diary-rules.js';
+import {
+  type RecordVideo,
+  UPLOAD_STALE_MS,
+  videoMaxBytes,
+} from '../diaries/diary-rules.js';
 import { routes } from '../hal/routes.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import {
@@ -35,9 +39,6 @@ import {
   ExchangesService,
   sameDayVideo,
 } from './exchanges.service.js';
-
-/** uploading 이 이만큼 머물면 (서버가 죽었거나 끊겼다) 다시 올릴 수 있다 */
-const UPLOAD_STALE_MS = 10 * 60 * 1000;
 
 export interface DiaryView {
   diary: Diary;
