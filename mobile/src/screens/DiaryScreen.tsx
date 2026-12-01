@@ -1,6 +1,8 @@
 /**
  * 일기 상세. 두 장: 첫 장은 상대 일기 한 장(17줄, 스크롤 없음), 옆으로 밀면 둘째 장 영상(위 상대 · 아래 나).
- * 넘김 표시(페이지 점)는 두지 않는다. 머리·아래 버튼까지 화면 전체에서 옆으로 밀 수 있다.
+ * 넘김은 네이티브 페이저(SwipePager). 넘김 표시(페이지 점)는 두지 않는다.
+ * 머리(뒤로 버튼·이름)만 고정이고, 그 아래 전부(종이·'내 일기 쓰기')가 첫 장이라 어디서 밀어도 넘어간다.
+ * 상대가 아직 안 보낸 날에도 둘째 장은 늘 있고, 영상 칸은 영상을 받기 전부터 빈 칸으로 그린다.
  * 탭 바는 숨긴다. '내 일기 쓰기'는 write 링크가 있을 때만.
  */
 import React, { useEffect, useState } from 'react';
@@ -18,6 +20,7 @@ import { space } from '../theme';
 import {
   PARTNER_DIARY,
   clipsOf,
+  emptyClips,
   recordable,
   type Day,
   type Diary,
@@ -55,8 +58,8 @@ export function DiaryScreen({
   const partner = embeddedOne<Diary>(d, PARTNER_DIARY);
   const mine = d ? recordable(d) : undefined;
 
-  const shownClips: Clip[] | null = clips
-    ? clips.map((c, i) => ({
+  const shownClips: Clip[] | null = d
+    ? (clips ?? emptyClips(d)).map((c, i) => ({
         ...c,
         onOpen: () => navigation.navigate('Clip', { day: d, index: i }),
         onRecord:
@@ -87,16 +90,33 @@ export function DiaryScreen({
           <ErrorView error={day.error} onRetry={day.reload} />
         </>
       ) : d ? (
-        // 머리·종이·아래 버튼까지 화면 전체가 넘김 영역
-        // 한 번 밀면 한 번만: 첫 장에서 오른쪽 = 교환 목록, 영상 장에서 오른쪽 = 일기 장 (화면 뒤로가기는 꺼 둠)
+        // 한 번 밀면 한 번만: 영상 장에 있는 동안은 화면 뒤로가기 제스처를 꺼 두어,
+        // 오른쪽으로 밀면 일기 장으로만 돌아온다. 교환 목록으로는 첫 장에서 OS 뒤로가기로.
         <SwipePager
           testID="diary-pager"
-          onBack={navigation.goBack}
           onBackGestureChange={enabled =>
             navigation.setOptions?.({ gestureEnabled: enabled })
           }
           header={header}
-          footer={
+        >
+          <View style={styles.first}>
+            <View style={styles.page}>
+              <DiaryPage
+                date={formatDay(d.date)}
+                author={name}
+                body={partner?.body}
+                footer={
+                  partner
+                    ? `${formatTime(new Date(partner.createdAt))}에 보냄`
+                    : undefined
+                }
+                emptyText={
+                  d.isToday
+                    ? `${name} 님의 오늘 일기를 기다리고 있어요`
+                    : '이날은 일기가 없어요'
+                }
+              />
+            </View>
             <BottomAction>
               {hasLink(d, 'write') ? (
                 <Button
@@ -115,24 +135,6 @@ export function DiaryScreen({
                 <View />
               )}
             </BottomAction>
-          }
-        >
-          <View style={styles.page}>
-            <DiaryPage
-              date={formatDay(d.date)}
-              author={name}
-              body={partner?.body}
-              footer={
-                partner
-                  ? `${formatTime(new Date(partner.createdAt))}에 보냄`
-                  : undefined
-              }
-              emptyText={
-                d.isToday
-                  ? `${name} 님의 오늘 일기를 기다리고 있어요`
-                  : '이날은 일기가 없어요'
-              }
-            />
           </View>
           {(visible: boolean) => (
             <View style={styles.page}>
@@ -148,5 +150,6 @@ export function DiaryScreen({
 }
 
 const styles = StyleSheet.create({
+  first: { flex: 1 },
   page: { flex: 1, paddingTop: space[3], paddingHorizontal: space[5] },
 });

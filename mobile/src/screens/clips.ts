@@ -34,6 +34,14 @@ async function clipOf(client: Client, who: Clip['who'], name: string, video?: Vi
   return { who, name, postedAt: video.time, source: await client.media(video, 'content') };
 }
 
+/** 영상을 받기 전에 바로 그리는 빈 칸 두 개 (상대 → 나). 둘째 장이 비어 보이지 않게. */
+export function emptyClips(day: Day): Clip[] {
+  return [
+    { who: 'partner', name: day.partner.name, empty: true },
+    { who: 'me', name: '나', empty: true },
+  ];
+}
+
 /** 영상은 일기와 따로 — 그 날의 partner-video · my-video (일기를 안 썼어도 있을 수 있다). */
 export async function clipsOf(client: Client, day: Day): Promise<Clip[]> {
   return Promise.all([

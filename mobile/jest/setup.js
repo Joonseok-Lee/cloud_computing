@@ -47,3 +47,21 @@ jest.mock('./../src/native/kakao', () => {
 });
 
 jest.mock('./../src/native/haptics', () => ({ __esModule: true, pageHaptic: jest.fn() }));
+
+// 네이티브 페이저: 손짓 판정은 OS 몫이라 테스트에서는 '이 장을 골랐다'(pageSelected)만 흉내 낸다.
+// setPage 는 실제처럼 그 장을 고른 것으로 알린다.
+jest.mock('react-native-pager-view', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const PagerView = React.forwardRef((props, ref) => {
+    const { children, onPageSelected, ...rest } = props;
+    const select = position => onPageSelected?.({ nativeEvent: { position } });
+    React.useImperativeHandle(ref, () => ({
+      setPage: select,
+      setPageWithoutAnimation: select,
+      setScrollEnabled: () => {},
+    }));
+    return React.createElement(View, { ...rest, onPageSelected }, children);
+  });
+  return { __esModule: true, default: PagerView };
+});

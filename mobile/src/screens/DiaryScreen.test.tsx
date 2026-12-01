@@ -218,48 +218,59 @@ describe('일기 상세', () => {
     });
   });
 
-  it('머리·종이·아래 버튼 어디서든 옆으로 밀 수 있게 화면 전체가 넘김 영역이다', async () => {
+  it('머리 아래 전부(종이·아래 버튼)가 네이티브 페이저 첫 장 안에 있다 — 어디서 밀어도 넘어간다', async () => {
     await open(dayEmpty).r;
     const pager = await screen.findByTestId('diary-pager');
-    expect(pager).toContainElement(screen.getByText('아리 님과의 일기'));
     expect(pager).toContainElement(
       screen.getByRole('button', { name: '내 일기 쓰기' }),
     );
     expect(pager).toContainElement(screen.getByText('11월 28일 토요일'));
+    expect(pager.props.onMoveShouldSetResponderCapture).toBeUndefined();
   });
 
-  it('영상 장에 있는 동안은 화면 뒤로가기 제스처를 끄고, 첫 장에서 오른쪽으로 밀면 교환 목록으로', async () => {
+  it('상대가 공유하지 않은 날에도 넘어갈 둘째 장이 있고, 영상 칸은 영상을 받기 전에도 바로 그려진다', async () => {
+    const clipsModule = require('./clips');
+    const pending = jest
+      .spyOn(clipsModule, 'clipsOf')
+      .mockReturnValue(new Promise(() => {}));
+    try {
+      const day = {
+        ...dayPartnerNot,
+        _links: {
+          ...dayPartnerNot._links,
+          record: { href: `${HREF}/video`, method: 'POST', title: '5초 영상 붙이기' },
+        },
+        _embedded: without(dayPartnerNot._embedded ?? {}, 'my-video', 'partner-video'),
+      };
+      await open(day).r;
+      const pager = await screen.findByTestId('diary-pager');
+      expect(pager).toContainElement(
+        screen.getByRole('button', { name: /눌러서 촬영/ }),
+      );
+      expect(screen.getAllByText('00:00', { includeHiddenElements: true })).toHaveLength(2);
+    } finally {
+      pending.mockRestore();
+    }
+  });
+
+  it('한 번 밀면 한 번만: 영상 장에 있는 동안은 화면 뒤로가기 제스처를 끄고, 첫 장으로 오면 다시 켠다', async () => {
     const { navigation, r } = open(dayBoth);
     await r;
     const pager = await screen.findByTestId('diary-pager');
-    const ev = (x: number, t: number) => ({
-      nativeEvent: {
-        pageX: x,
-        pageY: 400,
-        timestamp: t,
-        touches: [],
-        changedTouches: [],
-      },
-    });
-    const swipe = async (dx: number) => {
-      await fireEvent(pager, 'touchStart', ev(200, 0));
-      await fireEvent(pager, 'responderGrant', ev(200, 0));
-      await fireEvent(pager, 'responderMove', ev(200 + dx, 20));
-      await fireEvent(pager, 'responderRelease', ev(200 + dx, 30));
-    };
+    const select = (position: number) =>
+      fireEvent(pager, 'pageSelected', { nativeEvent: { position } });
     expect(navigation.setOptions).toHaveBeenLastCalledWith({
       gestureEnabled: true,
     });
-    await swipe(-12);
+    await select(1);
     expect(navigation.setOptions).toHaveBeenLastCalledWith({
       gestureEnabled: false,
     });
-    await swipe(12);
-    expect(navigation.goBack).not.toHaveBeenCalled();
+    await select(0);
     expect(navigation.setOptions).toHaveBeenLastCalledWith({
       gestureEnabled: true,
     });
-    await swipe(12);
-    expect(navigation.goBack).toHaveBeenCalledTimes(1);
+    // 넘김이 화면을 닫지 않는다 — 교환 목록으로는 OS 뒤로가기(왼쪽 가장자리 스와이프·뒤로 버튼)로만
+    expect(navigation.goBack).not.toHaveBeenCalled();
   });
 });
