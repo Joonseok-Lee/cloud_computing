@@ -13,6 +13,11 @@
       "href": "/api/admin/users/fd16c321-83af-4290-b4d4-39a771d4276f/diaries",
       "method": "POST",
       "title": "초대 없이 바로 오늘 일기 보내기"
+    },
+    "send-video": {
+      "href": "/api/admin/users/fd16c321-83af-4290-b4d4-39a771d4276f/videos",
+      "method": "POST",
+      "title": "초대 없이 바로 오늘 5초 영상 보내기"
     }
   }
 }

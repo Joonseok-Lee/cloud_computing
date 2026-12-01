@@ -41,6 +41,7 @@ export const routes = {
   adminUsers: (page?: number) => (page ? `${API}/admin/users?page=${page}` : `${API}/admin/users`),
   adminUser: (id: string) => `${API}/admin/users/${id}`,
   adminUserDiaries: (id: string) => `${API}/admin/users/${id}/diaries`,
+  adminUserVideos: (id: string) => `${API}/admin/users/${id}/videos`,
   adminNotifications: () => `${API}/admin/notifications`,
   adminNotification: (type: string) => `${API}/admin/notifications/${type}`,
   adminNotificationEnable: (type: string) => `${API}/admin/notifications/${type}/enable`,

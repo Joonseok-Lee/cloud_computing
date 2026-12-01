@@ -29,6 +29,19 @@ export function videoMaxBytes(): number {
 }
 export const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const;
 
+/** uploading 이 이만큼 머물면 (서버가 죽었거나 끊겼다) 다시 올릴 수 있다 */
+export const UPLOAD_STALE_MS = 10 * 60 * 1000;
+
+/** 이 영상 자리에 바이트를 (다시) 올릴 수 있나: 아직 안 올렸거나, 올리다 오래 멈췄을 때 */
+export function canUpload(video: { status: string; uploadStartedAt: Date | null }, now: Date): boolean {
+  if (video.status === 'awaiting_upload') return true;
+  return (
+    video.status === 'uploading' &&
+    !!video.uploadStartedAt &&
+    video.uploadStartedAt.getTime() < now.getTime() - UPLOAD_STALE_MS
+  );
+}
+
 export const recordVideoSchema = z.object({
   durationMs: z.number().int().positive().max(VIDEO_MAX_MS, '영상은 5초까지예요'),
   /** 촬영(없으면 첨부) 시각 — 화면의 HH:mm 표기에 쓴다 */

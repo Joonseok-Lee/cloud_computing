@@ -12,6 +12,11 @@
     "exchange": {
       "href": "/api/exchanges/5817145d-46b2-467d-afb5-54cf167d73a9",
       "title": "이 사용자와의 교환"
+    },
+    "send-video": {
+      "href": "/api/admin/users/fd16c321-83af-4290-b4d4-39a771d4276f/videos",
+      "method": "POST",
+      "title": "초대 없이 바로 오늘 5초 영상 보내기"
     }
   }
 }

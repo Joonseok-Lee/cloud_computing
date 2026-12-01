@@ -1,10 +1,17 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { createHalClient, embedded, memoryTokenStore } from './hal/client'
-import type { HalRequest, Transport } from './hal/client'
+import type { HalRequest, HalResponse, Transport } from './hal/client'
 import { createMockTransport, MOCK_ADMIN_TOKEN, MOCK_USER_TOKEN } from './mock/transport'
+import { readVideoDuration } from './video/duration'
+
+// jsdom 은 영상을 읽지 못한다 — 고른 파일의 길이는 테스트가 정한다 (기본 4초)
+vi.mock('./video/duration', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./video/duration')>()),
+  readVideoDuration: vi.fn(async () => 4000),
+}))
 
 function setup(initialToken: string | null = null, transport: Transport = createMockTransport()) {
   const tokens = memoryTokenStore(initialToken)
@@ -39,6 +46,28 @@ function rowOf(table: HTMLElement, name: string) {
   return within(table)
     .getAllByRole('row')
     .find((r) => within(r).queryByRole('button', { name })) as HTMLElement
+}
+
+const clipMeta = { durationMs: 3000, recordedAt: '2026-11-28T05:00:00Z', contentType: 'video/mp4' }
+
+function clipFile() {
+  return new File(['clip'], 'clip.mp4', { type: 'video/mp4' })
+}
+
+/**
+ * 목에 가는 요청을 적어 둔다. 바꾸는 요청(GET 이 아닌 것)만 [메서드, 주소 끝] 으로 본다.
+ * swap 이 응답을 주면 그것으로 바꾼다 (null 이면 목 그대로).
+ */
+function recording(swap?: (req: HalRequest, mock: Transport) => Promise<HalResponse | null> | HalResponse | null) {
+  const mock = createMockTransport()
+  const calls: HalRequest[] = []
+  const transport: Transport = async (req) => {
+    calls.push(req)
+    return (await swap?.(req, mock)) ?? mock(req)
+  }
+  const writes = () => calls.filter((c) => c.method !== 'GET')
+  const steps = () => writes().map((c) => [c.method, c.href.split('/').pop()])
+  return { transport, writes, steps }
 }
 
 describe('관리자 토큰', () => {
@@ -214,6 +243,273 @@ describe('일기 바로 보내기', () => {
   })
 })
 
+/** 목록에서 보미의 '일기 보내기' 로 보내기 화면을 열고 영상 칸을 돌려준다 */
+async function openSendFor(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' }))
+  return screen.findByLabelText('5초 영상 (선택)')
+}
+
+/** 처음 한 번만 실패하는 응답. lost 면 목은 처리하고(서버에는 들어가고) 응답만 잃는다 */
+function failOnce(match: (req: HalRequest) => boolean, res: HalResponse, { lost = false } = {}) {
+  let left = 1
+  return async (req: HalRequest, mock: Transport) => {
+    if (!match(req) || left-- <= 0) return null
+    if (lost) await mock(req)
+    return res
+  }
+}
+
+const isUpload = (req: HalRequest) => req.method === 'PUT'
+const isDiary = (req: HalRequest) => req.method === 'POST' && req.href.endsWith('/diaries')
+const TOO_LARGE = { status: 413, body: null } // Caddy 는 HTML 로 답한다
+const BAD_GATEWAY = { status: 502, body: null }
+const TOO_LARGE_TEXT = '영상 파일이 너무 커요. 30MB까지 보낼 수 있어요.'
+
+describe('5초 영상 바로 보내기', () => {
+  it('일기와 영상을 함께 보내면 send-diary 다음 send-video → upload 순서로 요청한다', async () => {
+    const { transport, writes, steps } = recording()
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const input = await openSendFor(user)
+    await user.type(screen.getByLabelText('일기 본문'), '운영자 일기')
+    const file = clipFile()
+    await user.upload(input, file)
+    expect(await screen.findByText(/4\.0초/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'diaries'],
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+    ])
+    const [, record, upload] = writes()
+    expect(JSON.parse(record.body ?? '')).toEqual({
+      durationMs: 4000,
+      recordedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+      contentType: 'video/mp4',
+    })
+    expect(upload.file).toBe(file)
+    expect(upload.headers['Content-Type']).toBe('video/mp4')
+  })
+
+  it('일기 없이 영상만 보낼 수 있다', async () => {
+    const { transport, steps } = recording()
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const input = await openSendFor(user)
+    const button = screen.getByRole('button', { name: '보미 님에게 바로 보내기' })
+    expect(button).toBeDisabled()
+
+    await user.upload(input, clipFile())
+    expect(await screen.findByText(/4\.0초/)).toBeInTheDocument()
+    expect(button).toBeEnabled()
+    await user.click(button)
+
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+    ])
+  })
+
+  it('5초를 넘는 파일은 보내기 전에 막고 이유를 보여 준다', async () => {
+    vi.mocked(readVideoDuration).mockResolvedValueOnce(6200)
+    const { transport, steps } = recording()
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const input = await openSendFor(user)
+    await user.type(screen.getByLabelText('일기 본문'), '운영자 일기')
+    await user.upload(input, clipFile())
+
+    expect(await screen.findByText('영상은 5초까지예요. 고른 영상은 6.2초예요.')).toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    const button = screen.getByRole('button', { name: '보미 님에게 바로 보내기' })
+    expect(button).toBeDisabled()
+    await user.click(button)
+    expect(steps()).toEqual([])
+  })
+
+  it('오늘 일기를 이미 받은 사람도 받는 사람에 있고, 영상만 보낼 수 있다', async () => {
+    const { transport, steps } = recording()
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await usersTable()
+    const other = createHalClient({ transport, tokens: memoryTokenStore(MOCK_ADMIN_TOKEN) })
+    const admin = await other.follow(await other.follow(await other.root(), 'me'), 'admin')
+    await other.follow(embedded(await other.follow(admin, 'users'), 'users')[1], 'send-diary', {
+      body: { body: '먼저' },
+    })
+
+    await user.click(within(menu()).getByRole('link', { name: '일기 바로 보내기' }))
+    const input = await screen.findByLabelText('5초 영상 (선택)')
+    expect(screen.getByRole('option', { name: /보미/ })).toBeInTheDocument()
+    expect(screen.getByText('오늘 일기는 이미 보냈어요')).toBeInTheDocument()
+    expect(screen.queryByLabelText('일기 본문')).toBeNull()
+
+    await user.upload(input, clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps().slice(-2)).toEqual([
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+    ])
+  })
+})
+
+describe('5초 영상 — 보내다 실패했을 때', () => {
+  const sendButton = () => screen.getByRole('button', { name: '보미 님에게 바로 보내기' })
+
+  it('30MB 를 넘는 파일은 길이를 읽기 전에 막고 이유를 보여 준다', async () => {
+    vi.mocked(readVideoDuration).mockClear()
+    const { transport, steps } = recording()
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const input = await openSendFor(user)
+    const big = clipFile()
+    Object.defineProperty(big, 'size', { value: 31 * 1024 * 1024 })
+    await user.upload(input, big)
+
+    expect(await screen.findByText('영상 파일은 30MB까지예요. 고른 파일은 31.0MB예요.')).toBeInTheDocument()
+    expect(readVideoDuration).not.toHaveBeenCalled()
+    expect(sendButton()).toBeDisabled()
+    expect(steps()).toEqual([])
+  })
+
+  it('올리기가 413 이면 알아볼 수 있는 이유를 보여 주고, 다시 누르면 upload 만 다시 한다', async () => {
+    const { transport, steps } = recording(failOnce(isUpload, TOO_LARGE))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await user.upload(await openSendFor(user), clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(sendButton())
+    expect(await screen.findByText(TOO_LARGE_TEXT)).toBeInTheDocument()
+
+    await user.click(sendButton())
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+      ['PUT', 'content'],
+    ])
+  })
+
+  it('올리다 실패한 뒤 다른 파일(길이가 다름)을 고르면 그 자리를 지우고 새로 만든다', async () => {
+    const { transport, writes, steps } = recording(failOnce(isUpload, TOO_LARGE))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const input = await openSendFor(user)
+    await user.upload(input, clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(sendButton())
+    await screen.findByText(TOO_LARGE_TEXT)
+
+    vi.mocked(readVideoDuration).mockResolvedValueOnce(3000)
+    await user.upload(input, new File(['other'], 'other.mp4', { type: 'video/mp4' }))
+    await screen.findByText(/3\.0초/)
+    await user.click(sendButton())
+
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+      ['DELETE', expect.stringMatching(/^mock-video-/)],
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+    ])
+    expect(JSON.parse(writes()[3].body ?? '')).toMatchObject({ durationMs: 3000 })
+  })
+
+  it('올리다 실패한 뒤 다른 화면에 갔다 와도 받는 사람에 남고, 서버가 준 그 자리(today-video)로 이어 올린다', async () => {
+    const { transport, steps } = recording(failOnce(isUpload, TOO_LARGE))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await user.upload(await openSendFor(user), clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(sendButton())
+    await screen.findByText(TOO_LARGE_TEXT)
+
+    await user.click(within(menu()).getByRole('link', { name: '사용자' }))
+    await usersTable()
+    await user.click(within(menu()).getByRole('link', { name: '일기 바로 보내기' }))
+    const input = await screen.findByLabelText('5초 영상 (선택)')
+    expect(screen.getByRole('option', { name: /보미/ })).toBeInTheDocument()
+    await user.upload(input, clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(sendButton())
+
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+      ['PUT', 'content'],
+    ])
+  })
+
+  it('일기는 갔는데 영상이 실패하면 일기 칸은 보낸 것으로 잠기고, 다시 누르면 영상만 보낸다', async () => {
+    const { transport, steps } = recording(failOnce(isUpload, TOO_LARGE))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    const input = await openSendFor(user)
+    await user.type(screen.getByLabelText('일기 본문'), '운영자 일기')
+    await user.upload(input, clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(sendButton())
+
+    expect(await screen.findByText(`일기는 보냈어요. 영상은 보내지 못했어요: ${TOO_LARGE_TEXT}`)).toBeInTheDocument()
+    expect(screen.queryByLabelText('일기 본문')).toBeNull()
+    expect(screen.getByText('운영자 일기')).toBeInTheDocument()
+    expect(screen.getByText('일기는 보냈어요')).toBeInTheDocument()
+
+    await user.click(sendButton())
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'diaries'],
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+      ['PUT', 'content'],
+    ])
+  })
+
+  it('올린 응답만 잃었으면(다시 올리면 409) 영상을 다시 읽어 ready 면 끝낸다', async () => {
+    const { transport, steps } = recording(failOnce(isUpload, BAD_GATEWAY, { lost: true }))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await user.upload(await openSendFor(user), clipFile())
+    await screen.findByText(/4\.0초/)
+    await user.click(sendButton())
+    expect(await screen.findByText('서버가 잠시 답하지 않아요 (502)')).toBeInTheDocument()
+
+    await user.click(sendButton())
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'videos'],
+      ['PUT', 'content'],
+      ['PUT', 'content'],
+    ])
+  })
+
+  it('일기 응답만 잃었으면(다시 보내면 409) 사용자를 다시 읽어 send-diary 가 없을 때만 보낸 것으로 본다', async () => {
+    const { transport, steps } = recording(failOnce(isDiary, BAD_GATEWAY, { lost: true }))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await openSendFor(user)
+    await user.type(screen.getByLabelText('일기 본문'), '운영자 일기')
+    await user.click(sendButton())
+    expect(await screen.findByText('서버가 잠시 답하지 않아요 (502)')).toBeInTheDocument()
+
+    await user.click(sendButton())
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(steps()).toEqual([
+      ['POST', 'diaries'],
+      ['POST', 'diaries'],
+    ])
+  })
+
+  it('send-diary 가 409 인데 사용자에게 아직 send-diary 가 있으면 그 오류를 보여 준다', async () => {
+    const conflict = { status: 409, body: { statusCode: 409, message: '오늘 일기는 이미 보냈어요', error: 'Conflict' } }
+    const { transport } = recording(failOnce(isDiary, conflict))
+    const { user } = setup(MOCK_ADMIN_TOKEN, transport)
+    await openSendFor(user)
+    await user.type(screen.getByLabelText('일기 본문'), '운영자 일기')
+    await user.click(sendButton())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('오늘 일기는 이미 보냈어요')
+    expect(screen.getByRole('heading', { level: 1, name: '일기 바로 보내기' })).toBeInTheDocument()
+    expect(screen.getByLabelText('일기 본문')).toBeInTheDocument()
+  })
+})
+
 describe('사용자 상세 — 답장', () => {
   it('사용자가 오늘 답장했으면(partner-diary) 그 일기도 보인다', async () => {
     const mock = createMockTransport()
@@ -243,12 +539,13 @@ describe('받는 사람이 그사이 바뀌었을 때', () => {
     const { user } = setup(MOCK_ADMIN_TOKEN, transport)
     const button = within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' })
 
-    // 다른 탭에서 먼저 보냄
+    // 다른 탭에서 오늘 일기와 영상을 먼저 다 보냄 (영상은 올리기까지 — 올리다 만 자리는 받는 사람에 남는다)
     const other = createHalClient({ transport, tokens: memoryTokenStore(MOCK_ADMIN_TOKEN) })
     const admin = await other.follow(await other.follow(await other.root(), 'me'), 'admin')
     const users = await other.follow(admin, 'users')
     const bomi = embedded(users, 'users')[1]
     await other.follow(bomi, 'send-diary', { body: { body: '먼저' } })
+    await other.follow(await other.follow(bomi, 'send-video', { body: clipMeta }), 'upload', { file: clipFile() })
 
     await user.click(button)
     expect(await screen.findByText('오늘 일기를 보낼 수 있는 사람이 없어요')).toBeInTheDocument()

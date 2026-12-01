@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createHalClient, embedded, embeddedOne, HalError, hasLink, memoryTokenStore } from '../hal/client'
+import { createHalClient, embedded, embeddedOne, HalError, hasLink, link, memoryTokenStore } from '../hal/client'
 import type { Resource } from '../hal/client'
 import { createMockTransport, MOCK_ADMIN_TOKEN, MOCK_USER_TOKEN } from './transport'
+
+const clip = { durationMs: 4000, recordedAt: '2026-11-28T05:00:00Z', contentType: 'video/mp4' }
 
 function client(token: string | null = null) {
   return createHalClient({ transport: createMockTransport(), tokens: memoryTokenStore(token) })
@@ -69,6 +71,78 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     const day = await c.follow(exchange, 'today')
     expect(embeddedOne(day, 'my-diary')?.body).toBe('안녕하세요')
     expect(hasLink(day, 'my-diary')).toBe(true)
+  })
+
+  it('자기 자신이 아니면 send-video 가 있다 (admin.users.json)', async () => {
+    const { c, admin } = await adminRoot()
+    const list = embedded(await c.follow(admin, 'users'), 'users')
+    expect(list.map((u) => hasLink(u, 'send-video'))).toEqual([false, true])
+  })
+
+  it('send-video → upload 로 영상만 보내면 send-video 만 사라지고 그 날에 my-video 가 있다, 두 번째는 409', async () => {
+    const { c, admin } = await adminRoot()
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
+
+    const video = await c.follow(bomi, 'send-video', { body: clip })
+    expect(video.status).toBe('awaiting_upload')
+    expect(link(video, 'upload')).toMatchObject({ method: 'PUT', type: 'video/mp4' })
+
+    const ready = await c.follow(video, 'upload', { file: new File(['clip'], 'clip.mp4', { type: 'video/mp4' }) })
+    expect(ready.status).toBe('ready')
+    expect(hasLink(ready, 'upload')).toBe(false)
+    expect(hasLink(ready, 'content')).toBe(true)
+
+    const after = await c.follow(bomi, 'self')
+    expect(hasLink(after, 'send-video')).toBe(false)
+    expect(hasLink(after, 'send-diary')).toBe(true)
+    expect(hasLink(after, 'exchange')).toBe(true)
+
+    const again = await c.follow(bomi, 'send-video', { body: clip }).catch((e: unknown) => e)
+    expect((again as HalError).status).toBe(409)
+
+    expect(hasLink(after, 'today-video')).toBe(false)
+    expect(embeddedOne(after, 'today-video')).toBeUndefined()
+
+    const day = await c.follow(await c.follow(after, 'exchange'), 'today')
+    expect(embeddedOne(day, 'my-video')?.status).toBe('ready')
+    expect(embeddedOne(day, 'my-diary')).toBeUndefined()
+  })
+
+  it('send-video 만 하고 못 올렸으면 today-video 로 그 자리가 남고, remove 하면 send-video 가 다시 생긴다', async () => {
+    const { c, admin } = await adminRoot()
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
+    const video = await c.follow(bomi, 'send-video', { body: clip })
+
+    let after = await c.follow(bomi, 'self')
+    expect(hasLink(after, 'send-video')).toBe(false)
+    expect(link(after, 'today-video')?.href).toBe(video._links.self?.href)
+    const slot = embeddedOne(after, 'today-video')!
+    expect(slot).toMatchObject({ status: 'awaiting_upload', durationMs: 4000, contentType: 'video/mp4' })
+    expect(hasLink(slot, 'upload')).toBe(true)
+    expect((await c.follow(slot, 'self')).status).toBe('awaiting_upload')
+
+    await c.follow(slot, 'remove')
+    after = await c.follow(bomi, 'self')
+    expect(embeddedOne(after, 'today-video')).toBeUndefined()
+    expect(hasLink(after, 'send-video')).toBe(true)
+    expect(hasLink(after, 'exchange')).toBe(true)
+  })
+
+  it('일기를 보내도 send-video 는 남는다 — 영상은 일기와 따로', async () => {
+    const { c, admin } = await adminRoot()
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
+    await c.follow(bomi, 'send-diary', { body: { body: '안녕하세요' } })
+    const after = await c.follow(bomi, 'self')
+    expect(hasLink(after, 'send-diary')).toBe(false)
+    expect(hasLink(after, 'send-video')).toBe(true)
+  })
+
+  it('5초를 넘는 영상은 400', async () => {
+    const { c, admin } = await adminRoot()
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
+    const err = await c.follow(bomi, 'send-video', { body: { ...clip, durationMs: 5001 } }).catch((e: unknown) => e)
+    expect((err as HalError).status).toBe(400)
+    expect((err as HalError).messages[0]).toContain('5초')
   })
 
   it('17줄을 넘는 일기는 400 (error.400.json)', async () => {
