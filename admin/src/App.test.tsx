@@ -349,6 +349,65 @@ describe('일기 바로 보내기 — 5초 영상', () => {
   })
 })
 
+describe('사용자 상세 — 이미 보낸 날에 영상만 붙이기', () => {
+  const clip = () => new File(['abcd'], 'later.mp4', { type: 'video/mp4', lastModified: Date.UTC(2026, 10, 28, 6, 0) })
+
+  /** 영상 없이 일기만 보내고 상세에 도착 */
+  async function sendDiaryOnly(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' }))
+    await user.type(await screen.findByLabelText('일기 본문'), '일기만 먼저')
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+    await screen.findByRole('heading', { level: 1, name: '보미' })
+    await screen.findByText(/영상 없음/)
+  }
+
+  it('그 날 record 링크가 있으면 영상을 붙일 수 있고, 붙이면 영상 있음이 되고 붙이기는 사라진다', async () => {
+    duration.mockResolvedValue(3.5)
+    const { user } = setup(MOCK_ADMIN_TOKEN)
+    await sendDiaryOnly(user)
+
+    expect(screen.getByRole('heading', { name: '영상 붙이기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '영상 올리기' })).toBeDisabled()
+    await user.upload(screen.getByLabelText('5초 영상'), clip())
+    expect(await screen.findByLabelText('고른 영상 미리보기')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '영상 올리기' }))
+
+    expect(await screen.findByText(/영상 있음/)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '영상 붙이기' })).toBeNull()
+  })
+
+  it('5초가 넘으면 올리지 못하게 막는다', async () => {
+    duration.mockResolvedValue(7)
+    const { user } = setup(MOCK_ADMIN_TOKEN)
+    await sendDiaryOnly(user)
+    await user.upload(screen.getByLabelText('5초 영상'), clip())
+    expect(await screen.findByText('5초가 넘는 영상은 붙일 수 없어요 (7.0초)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '영상 올리기' })).toBeDisabled()
+  })
+
+  it('올리기가 실패하면 이유를 보여 주고 다시 올릴 수 있다', async () => {
+    duration.mockResolvedValue(3)
+    let failUpload = true
+    const { user } = setup(
+      MOCK_ADMIN_TOKEN,
+      flaky((req) =>
+        failUpload && req.method === 'PUT'
+          ? { status: 500, body: { statusCode: 500, message: '저장소에 쓰지 못했어요', error: 'Internal Server Error' } }
+          : null,
+      ),
+    )
+    await sendDiaryOnly(user)
+    await user.upload(screen.getByLabelText('5초 영상'), clip())
+    await screen.findByLabelText('고른 영상 미리보기')
+    await user.click(screen.getByRole('button', { name: '영상 올리기' }))
+    expect(await screen.findByText('저장소에 쓰지 못했어요')).toBeInTheDocument()
+
+    failUpload = false
+    await user.click(screen.getByRole('button', { name: '영상 올리기' }))
+    expect(await screen.findByText(/영상 있음/)).toBeInTheDocument()
+  })
+})
+
 describe('보낼 알림 고르기', () => {
   it('알림 종류를 끄고 켤 수 있다', async () => {
     const { user } = setup()

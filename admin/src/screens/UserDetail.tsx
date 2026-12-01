@@ -1,8 +1,13 @@
+import { useState } from 'react'
 import { embeddedOne, hasLink } from '../hal/client'
 import type { Resource } from '../hal/client'
 import { Avatar, Badge, Button, DiaryPage, EmptyState, ExchangeRow } from '../design-system'
 import { formatDay, formatJoined, formatTime } from '../format/date'
 import { useSession } from '../session'
+import { ATTACH_STEP_TEXT, attachClip } from '../video/attach'
+import type { AttachStep } from '../video/attach'
+import { ClipPicker } from '../video/ClipPicker'
+import { useClip } from '../video/useClip'
 import { NavLink } from './Shell'
 import { Status } from './Status'
 import { useResource } from './useResource'
@@ -64,12 +69,21 @@ export function UserDetail({ user: from }: { user: Resource }) {
 
       <Status state={state} onRetry={reload} />
 
-      {detail ? <DetailBody detail={detail} adminName={String(me.name)} /> : null}
+      {detail ? <DetailBody detail={detail} adminName={String(me.name)} onChanged={reload} /> : null}
     </>
   )
 }
 
-function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }) {
+function DetailBody({
+  detail,
+  adminName,
+  onChanged,
+}: {
+  detail: Detail
+  adminName: string
+  /** 영상을 붙인 뒤 다시 불러오기 */
+  onChanged: () => void
+}) {
   const { navigate } = useSession()
   const { user, exchange, today } = detail
   const mine = today ? embeddedOne(today, 'my-diary') : undefined
@@ -138,6 +152,8 @@ function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }
             hasVideo={hasLink(today, 'my-video')}
           />
         ) : null}
+        {/* 그 날이 오늘이고 관리자 영상이 없으면 서버가 record 를 준다 — 일기를 이미 보냈어도 */}
+        {today && hasLink(today, 'record') ? <AttachClip today={today} onDone={onChanged} /> : null}
         {!mine && !reply ? (
           <section className="admin-section">
             <h2 className="title admin-reset">최근 일기</h2>
@@ -172,6 +188,63 @@ function DiarySection({
         body={String(diary.body)}
         footer={`${formatTime(String(diary.createdAt))}에 보냄 · ${hasVideo ? '영상 있음' : '영상 없음'}`}
       />
+    </section>
+  )
+}
+
+/** 이미 보낸 날에 관리자 영상만 붙이기: 그 날 → record → upload. */
+function AttachClip({ today, onDone }: { today: Resource; onDone: () => void }) {
+  const { client, errorText } = useSession()
+  const { clip, pick, clear } = useClip()
+  const [step, setStep] = useState<AttachStep | null>(null)
+  const [error, setError] = useState('')
+  // record 까지 된 뒤 실패하면 그 영상 자리에 이어 올린다
+  const [video, setVideo] = useState<Resource | undefined>()
+
+  async function upload() {
+    if (clip?.status !== 'ok' || step) return
+    setError('')
+    let made = video
+    try {
+      await attachClip(client, () => client.follow(today, 'self'), clip, setStep, (v) => (made = v), video)
+      onDone()
+    } catch (e) {
+      setVideo(made)
+      setError(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+      setStep(null)
+    }
+  }
+
+  return (
+    <section className="admin-section">
+      <h2 className="title admin-reset">영상 붙이기</h2>
+      <span className="caption admin-muted">오늘 보낸 일기에 5초 영상을 붙여요. 받는 사람의 영상 칸에 바로 보여요.</span>
+      <ClipPicker
+        label="5초 영상"
+        clip={clip}
+        onPick={(file) => {
+          setVideo(undefined)
+          setError('')
+          void pick(file)
+        }}
+        onRemove={clear}
+        disabled={step !== null}
+      />
+      {step ? (
+        <p className="body admin-muted admin-reset" role="status">
+          {ATTACH_STEP_TEXT[step]}
+        </p>
+      ) : null}
+      {error ? (
+        <p className="admin-error body admin-reset" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div>
+        <Button variant="clay" disabled={clip?.status !== 'ok' || step !== null} onClick={() => void upload()}>
+          영상 올리기
+        </Button>
+      </div>
     </section>
   )
 }
