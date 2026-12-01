@@ -62,7 +62,7 @@ jobs:
             context: .
             file: deploy/web.Dockerfile
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: 이름 정하기
         run: |
           echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
@@ -142,7 +142,7 @@ jobs:
           echo "url=https://$domain/api/health" >> "$GITHUB_OUTPUT"
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: steps.target.outputs.ready == 'true'
         with:
           sparse-checkout: deploy
