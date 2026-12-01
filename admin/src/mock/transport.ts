@@ -34,6 +34,9 @@ export const MOCK_ADMIN_TOKEN = 'mock-admin-token-0123456789abcdef0123'
 export const MOCK_USER_TOKEN = 'mock-user-jwt'
 
 const sentDiaryExample = example('admin.send-diary')
+const videoTemplate = example('video.awaiting-upload')
+const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
+const MAX_VIDEO_BYTES = 30 * 1024 * 1024
 const sentTodayExample = example('admin.user.sent-today')
 const exchangeTemplate = example('exchange.write-available')
 const idOf = (href: string | undefined) => href?.split('/').pop() ?? ''
@@ -69,6 +72,7 @@ export function createMockTransport(): Transport {
     [MOCK_USER_TOKEN, plainUser],
   ])
   const sent = new Map<string, Resource>() // userId → 관리자가 오늘 보낸 일기
+  const videos = new Map<string, Resource>() // userId → 관리자가 그 날 붙인 영상
   const enabled = new Map<string, boolean>()
   for (const n of notificationTemplates()) {
     enabled.set(n.type as string, n.enabled as boolean)
@@ -118,11 +122,44 @@ export function createMockTransport(): Transport {
       [TEMPLATE_EXCHANGE_ID, exchangeIdOf(userId)],
       [TEMPLATE_DATE, TODAY],
     ])
+    // 예시의 my-video 는 버리고, 이 목에서 붙인 영상만 넣는다
+    const links = { ...day._links }
+    delete links['my-video']
+    const video = videos.get(userId)
+    const dayHref = links.self!.href
     return {
       ...day,
       partner: { id: user.id, name: user.name },
-      _links: { ...day._links, 'my-diary': { href: diary._links.self!.href, title: '내 일기' } },
-      _embedded: { 'my-diary': diary },
+      _links: {
+        ...links,
+        'my-diary': { href: diary._links.self!.href, title: '내 일기' },
+        ...(video
+          ? { 'my-video': { href: video._links.self!.href, title: '내 영상' } }
+          : { record: { href: `${dayHref}/video`, method: 'POST', title: '5초 영상 붙이기' } }),
+      },
+      _embedded: video ? { 'my-diary': diary, 'my-video': video } : { 'my-diary': diary },
+    }
+  }
+
+  function videoFor(userId: string, meta: { durationMs: number; recordedAt: string; contentType: string }): Resource {
+    const id = `mock-video-${userId}`
+    const day = dayFor(userId)
+    const video = structuredClone(videoTemplate)
+    const self = { ...video._links.self!, href: `/api/videos/${id}` }
+    return {
+      ...video,
+      id,
+      date: TODAY,
+      status: 'awaiting_upload',
+      size: null,
+      ...meta,
+      _links: {
+        self,
+        day: { ...video._links.day!, href: day._links.self!.href },
+        diary: { ...video._links.diary!, href: sent.get(userId)!._links.self!.href },
+        upload: { ...video._links.upload!, href: `${self.href}/content`, type: meta.contentType },
+        remove: { ...video._links.remove!, href: self.href },
+      },
     }
   }
 
@@ -157,7 +194,7 @@ export function createMockTransport(): Transport {
   return async function mockTransport(req: HalRequest): Promise<HalResponse> {
     const url = new URL(req.href, 'http://mock.local')
     const path = url.pathname
-    const body = req.body ? (JSON.parse(req.body) as Record<string, unknown>) : {}
+    const body = typeof req.body === 'string' ? (JSON.parse(req.body) as Record<string, unknown>) : {}
     const token = req.headers.Authorization?.replace(/^Bearer /, '')
     const who = token ? tokens.get(token) : undefined
 
@@ -196,6 +233,52 @@ export function createMockTransport(): Transport {
         diary.lines = lines
         sent.set(base.id as string, diary)
         return ok(diary, 201)
+      }
+    }
+
+    // 그 날 내 영상 자리 만들기 (day 의 record)
+    const recordMatch = path.match(/^\/api\/exchanges\/([^/]+)\/days\/([^/]+)\/video$/)
+    if (req.method === 'POST' && recordMatch) {
+      const userId = [...sent.keys()].find((id) => exchangeIdOf(id) === recordMatch[1])
+      if (!userId) return fail(404, '없는 교환이에요', 'Not Found')
+      if (recordMatch[2] !== TODAY) return fail(403, '오늘만 영상을 붙일 수 있어요', 'Forbidden')
+      if (videos.has(userId)) return fail(409, '오늘 영상은 이미 있어요', 'Conflict')
+      const durationMs = Number(body.durationMs)
+      const contentType = String(body.contentType ?? '')
+      const errors: string[] = []
+      if (!(durationMs > 0 && durationMs <= 5000)) errors.push('durationMs: 영상은 5초(5000ms)까지예요')
+      if (!VIDEO_TYPES.includes(contentType)) errors.push('contentType: mp4 · mov · webm 만 올릴 수 있어요')
+      if (typeof body.recordedAt !== 'string') errors.push('recordedAt: 찍은 시각이 필요해요')
+      if (errors.length) return fail(400, errors, 'Bad Request')
+      const video = videoFor(userId, { durationMs, recordedAt: body.recordedAt as string, contentType })
+      videos.set(userId, video)
+      return ok(video, 201)
+    }
+
+    const videoMatch = path.match(/^\/api\/videos\/([^/]+)(\/content)?$/)
+    if (videoMatch) {
+      const userId = [...videos.keys()].find((id) => videos.get(id)!.id === videoMatch[1])
+      if (!userId) return fail(404, '없는 영상이에요', 'Not Found')
+      const video = videos.get(userId)!
+      if (req.method === 'GET' && !videoMatch[2]) return ok(video)
+      if (req.method === 'PUT' && videoMatch[2]) {
+        const upload = video._links.upload
+        if (!upload) return fail(409, '이미 올린 영상이에요', 'Conflict')
+        if (req.headers['Content-Type'] !== upload.type) {
+          return fail(415, `Content-Type 은 ${upload.type} 이어야 해요`, 'Unsupported Media Type')
+        }
+        const bytes = req.body instanceof Blob ? req.body.size : 0
+        if (bytes > MAX_VIDEO_BYTES) return fail(413, '영상은 30MB 까지예요', 'Payload Too Large')
+        const links = { ...video._links }
+        delete links.upload
+        const ready: Resource = {
+          ...video,
+          status: 'ready',
+          size: bytes,
+          _links: { ...links, content: { href: upload.href, title: '영상 재생', type: upload.type } },
+        }
+        videos.set(userId, ready)
+        return ok(ready)
       }
     }
 

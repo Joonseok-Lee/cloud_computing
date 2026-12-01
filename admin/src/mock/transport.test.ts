@@ -71,6 +71,44 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     expect(hasLink(day, 'my-diary')).toBe(true)
   })
 
+  it('보낸 날에는 record 가 있고, record → upload 로 영상을 붙이면 my-video 가 생기고 record 는 사라진다', async () => {
+    const { c, admin } = await adminRoot()
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
+    const diary = await c.follow(bomi, 'send-diary', { body: { body: '영상과 함께' } })
+
+    const day = await c.follow(diary, 'day')
+    expect(hasLink(day, 'record')).toBe(true)
+    expect(hasLink(day, 'my-video')).toBe(false)
+
+    const tooLong = await c
+      .follow(day, 'record', { body: { durationMs: 5001, recordedAt: '2026-11-28T05:07:00.000Z', contentType: 'video/mp4' } })
+      .catch((e: unknown) => e)
+    expect((tooLong as HalError).status).toBe(400)
+
+    const video = await c.follow(day, 'record', {
+      body: { durationMs: 4800, recordedAt: '2026-11-28T05:07:00.000Z', contentType: 'video/mp4' },
+    })
+    expect(video.status).toBe('awaiting_upload')
+    expect(video._links.upload?.type).toBe('video/mp4')
+
+    const wrongType = await c
+      .request(video._links.upload!, { raw: new Blob(['x'], { type: 'video/webm' }), contentType: 'video/webm' })
+      .catch((e: unknown) => e)
+    expect((wrongType as HalError).status).toBe(415)
+
+    const ready = await c.follow(video, 'upload', { raw: new Blob(['abcd'], { type: 'video/mp4' }) })
+    expect(ready.status).toBe('ready')
+    expect(hasLink(ready, 'content')).toBe(true)
+
+    const after = await c.follow(diary, 'day')
+    expect(hasLink(after, 'record')).toBe(false)
+    expect(embeddedOne(after, 'my-video')?.status).toBe('ready')
+    const again = await c
+      .follow(day, 'record', { body: { durationMs: 4000, recordedAt: '2026-11-28T05:07:00.000Z', contentType: 'video/mp4' } })
+      .catch((e: unknown) => e)
+    expect((again as HalError).status).toBe(409)
+  })
+
   it('17줄을 넘는 일기는 400 (error.400.json)', async () => {
     const { c, admin } = await adminRoot()
     const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]

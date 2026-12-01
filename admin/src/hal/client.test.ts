@@ -61,7 +61,7 @@ describe('createHalClient', () => {
 
     expect(calls[0].method).toBe('POST')
     expect(calls[0].headers['Content-Type']).toBe('application/json')
-    expect(JSON.parse(calls[0].body ?? '')).toEqual({ email: 'a@b.c', password: 'pw' })
+    expect(JSON.parse(String(calls[0].body))).toEqual({ email: 'a@b.c', password: 'pw' })
   })
 
   it('토큰이 있으면 Bearer 로 붙인다', async () => {
@@ -91,6 +91,17 @@ describe('createHalClient', () => {
     const { transport } = fakeTransport({ 'GET /api': { status: 502, body: null } })
     const err = await createHalClient({ transport, tokens: memoryTokenStore() }).root().catch((e: unknown) => e)
     expect((err as HalError).messages).toEqual(['서버가 잠시 답하지 않아요 (502)'])
+  })
+
+  it('raw 로 보내면 본문을 바이트 그대로, Content-Type 은 링크가 정한 type 으로 보낸다 (영상 upload)', async () => {
+    const video: Resource = {
+      _links: { upload: { href: '/api/videos/1/content', method: 'PUT', type: 'video/mp4' } },
+    }
+    const { transport, calls } = fakeTransport({ 'PUT /api/videos/1/content': { status: 200, body: video } })
+    const file = new Blob(['abcd'], { type: 'video/mp4' })
+    await createHalClient({ transport, tokens: memoryTokenStore('t') }).follow(video, 'upload', { raw: file })
+    expect(calls[0].headers['Content-Type']).toBe('video/mp4')
+    expect(calls[0].body).toBe(file)
   })
 
   it('없는 rel 을 따라가면 HalError(0) — 주소를 만들어 내지 않는다', async () => {

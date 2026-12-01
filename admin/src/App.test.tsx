@@ -1,7 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { readVideoDuration } from './video/duration'
+
+// 브라우저(jsdom)는 영상 길이를 읽지 못한다 — 길이 읽기만 바꿔 끼운다
+vi.mock('./video/duration', () => ({ readVideoDuration: vi.fn() }))
+const duration = vi.mocked(readVideoDuration)
+beforeEach(() => duration.mockReset())
 import { createHalClient, embedded, memoryTokenStore } from './hal/client'
 import type { HalRequest, Transport } from './hal/client'
 import { createMockTransport, MOCK_ADMIN_TOKEN, MOCK_USER_TOKEN } from './mock/transport'
@@ -253,6 +259,93 @@ describe('받는 사람이 그사이 바뀌었을 때', () => {
     await user.click(button)
     expect(await screen.findByText('오늘 일기를 보낼 수 있는 사람이 없어요')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /바로 보내기/ })).toBeNull()
+  })
+})
+
+describe('일기 바로 보내기 — 5초 영상', () => {
+  const clip = (type = 'video/mp4') => new File(['abcd'], 'clip.mp4', { type, lastModified: Date.UTC(2026, 10, 28, 5, 7) })
+
+  async function openSend(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(within(rowOf(await usersTable(), '보미')).getByRole('button', { name: '일기 보내기' }))
+    await user.type(await screen.findByLabelText('일기 본문'), '영상과 함께 보내요')
+  }
+
+  it('5초 이하 영상을 고르면 미리보기가 나오고, 보내면 일기와 영상이 함께 붙는다', async () => {
+    duration.mockResolvedValue(4.8)
+    const { user } = setup(MOCK_ADMIN_TOKEN)
+    await openSend(user)
+    await user.upload(screen.getByLabelText('5초 영상 (선택)'), clip())
+
+    expect(await screen.findByLabelText('고른 영상 미리보기')).toBeInTheDocument()
+    expect(screen.getByText(/4\.8초/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(await screen.findByText(/영상 있음/)).toBeInTheDocument()
+  })
+
+  it('5초를 넘는 영상은 보내기 전에 막고 이유를 보여 준다', async () => {
+    duration.mockResolvedValue(6.2)
+    const { user } = setup(MOCK_ADMIN_TOKEN)
+    await openSend(user)
+    await user.upload(screen.getByLabelText('5초 영상 (선택)'), clip())
+
+    expect(await screen.findByText('5초가 넘는 영상은 붙일 수 없어요 (6.2초)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '보미 님에게 바로 보내기' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '영상 빼기' }))
+    expect(screen.getByRole('button', { name: '보미 님에게 바로 보내기' })).toBeEnabled()
+  })
+
+  it('영상이 아닌 파일은 받지 않는다', async () => {
+    const { user } = setup(MOCK_ADMIN_TOKEN)
+    await openSend(user)
+    // accept 를 넘어 들어온 파일 (드래그·'모든 파일' 로 고른 경우)
+    fireEvent.change(screen.getByLabelText('5초 영상 (선택)'), { target: { files: [clip('image/png')] } })
+    expect(await screen.findByText('mp4 · mov · webm 영상만 붙일 수 있어요')).toBeInTheDocument()
+    expect(duration).not.toHaveBeenCalled()
+  })
+
+  it('일기는 갔는데 영상만 실패하면 그렇게 알리고, 다시 올릴 수 있다', async () => {
+    duration.mockResolvedValue(4)
+    let failUpload = true
+    const { user } = setup(
+      MOCK_ADMIN_TOKEN,
+      flaky((req) =>
+        failUpload && req.method === 'PUT'
+          ? { status: 500, body: { statusCode: 500, message: '저장소에 쓰지 못했어요', error: 'Internal Server Error' } }
+          : null,
+      ),
+    )
+    await openSend(user)
+    await user.upload(screen.getByLabelText('5초 영상 (선택)'), clip())
+    await screen.findByLabelText('고른 영상 미리보기')
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+
+    expect(await screen.findByText('일기는 보냈어요. 영상은 올리지 못했어요.')).toBeInTheDocument()
+    expect(screen.getByText('저장소에 쓰지 못했어요')).toBeInTheDocument()
+    // 일기를 다시 보내는 버튼은 없다
+    expect(screen.queryByRole('button', { name: '보미 님에게 바로 보내기' })).toBeNull()
+
+    failUpload = false
+    await user.click(screen.getByRole('button', { name: '영상 다시 올리기' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(await screen.findByText(/영상 있음/)).toBeInTheDocument()
+  })
+
+  it('영상만 실패했을 때 영상 없이 마칠 수도 있다', async () => {
+    duration.mockResolvedValue(4)
+    const { user } = setup(
+      MOCK_ADMIN_TOKEN,
+      flaky((req) => (req.method === 'PUT' ? { status: 413, body: { statusCode: 413, message: '파일이 너무 커요', error: 'Payload Too Large' } } : null)),
+    )
+    await openSend(user)
+    await user.upload(screen.getByLabelText('5초 영상 (선택)'), clip())
+    await screen.findByLabelText('고른 영상 미리보기')
+    await user.click(screen.getByRole('button', { name: '보미 님에게 바로 보내기' }))
+
+    await user.click(await screen.findByRole('button', { name: '영상 없이 마치기' }))
+    expect(await screen.findByRole('heading', { level: 1, name: '보미' })).toBeInTheDocument()
+    expect(screen.getByText('영상과 함께 보내요')).toBeInTheDocument()
   })
 })
 

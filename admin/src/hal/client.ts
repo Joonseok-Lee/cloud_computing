@@ -19,7 +19,8 @@ export interface HalRequest {
   method: string
   href: string
   headers: Record<string, string>
-  body?: string
+  /** JSON 문자열, 또는 영상 바이트 (upload) */
+  body?: string | Blob
 }
 
 export interface HalResponse {
@@ -100,7 +101,11 @@ function isSameOrigin(href: string): boolean {
 }
 
 export interface FollowOptions {
+  /** JSON 으로 보낼 본문 */
   body?: unknown
+  /** 바이트 그대로 보낼 본문 (영상 upload). Content-Type 은 contentType → 링크의 `type` → 파일 type 순 */
+  raw?: Blob
+  contentType?: string
   params?: Record<string, string | number | undefined>
 }
 
@@ -117,8 +122,12 @@ export function createHalClient({ transport, tokens, onUnauthorized }: HalClient
     const token = tokens.get()
     // 토큰은 같은 출처에만 붙인다 (다른 출처를 가리키는 링크로 새지 않게)
     if (token && isSameOrigin(href)) headers.Authorization = `Bearer ${token}`
-    let body: string | undefined
-    if (options.body !== undefined) {
+    let body: string | Blob | undefined
+    if (options.raw !== undefined) {
+      const type = options.contentType ?? target.type ?? options.raw.type
+      if (type) headers['Content-Type'] = type
+      body = options.raw
+    } else if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json'
       body = JSON.stringify(options.body)
     }

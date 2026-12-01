@@ -123,10 +123,20 @@ function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }
       </section>
       <div className="admin-col-narrow admin-stack">
         {reply && today ? (
-          <DiarySection title={`${formatDay(String(today.date))} ${partner.name} 님이 보낸 일기`} diary={reply} author={partner.name} />
+          <DiarySection
+            title={`${formatDay(String(today.date))} ${partner.name} 님이 보낸 일기`}
+            diary={reply}
+            author={partner.name}
+            hasVideo={hasLink(today, 'partner-video')}
+          />
         ) : null}
         {mine && today ? (
-          <DiarySection title={`${formatDay(String(today.date))} ${adminName} 님이 보낸 일기`} diary={mine} author={adminName} />
+          <DiarySection
+            title={`${formatDay(String(today.date))} ${adminName} 님이 보낸 일기`}
+            diary={mine}
+            author={adminName}
+            hasVideo={hasLink(today, 'my-video')}
+          />
         ) : null}
         {!mine && !reply ? (
           <section className="admin-section">
@@ -141,7 +151,18 @@ function DetailBody({ detail, adminName }: { detail: Detail; adminName: string }
   )
 }
 
-function DiarySection({ title, diary, author }: { title: string; diary: Resource; author: string }) {
+function DiarySection({
+  title,
+  diary,
+  author,
+  hasVideo,
+}: {
+  title: string
+  diary: Resource
+  author: string
+  /** 그 날 이 사람의 영상이 있으면 (day 의 my-video · partner-video) */
+  hasVideo: boolean
+}) {
   return (
     <section className="admin-section admin-section--start">
       <h2 className="title admin-reset">{title}</h2>
@@ -149,7 +170,7 @@ function DiarySection({ title, diary, author }: { title: string; diary: Resource
         date={formatDay(String(diary.date))}
         author={author}
         body={String(diary.body)}
-        footer={`${formatTime(String(diary.createdAt))}에 보냄`}
+        footer={`${formatTime(String(diary.createdAt))}에 보냄 · ${hasVideo ? '영상 있음' : '영상 없음'}`}
       />
     </section>
   )
