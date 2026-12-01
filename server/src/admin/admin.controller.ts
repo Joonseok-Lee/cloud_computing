@@ -14,10 +14,10 @@ import { z } from 'zod';
 import { assertAdmin } from '../auth/admin.js';
 import { Clock } from '../common/clock.js';
 import { uuidParam } from '../common/params.js';
-import { type WriteDiary, writeDiarySchema } from '../diaries/diary-rules.js';
+import { type RecordVideo, type WriteDiary, recordVideoSchema, writeDiarySchema } from '../diaries/diary-rules.js';
 import { DiariesService } from '../exchanges/diaries.service.js';
 import { ExchangesService } from '../exchanges/exchanges.service.js';
-import { diaryResource } from '../exchanges/representations.js';
+import { diaryResource, videoResource } from '../exchanges/representations.js';
 import { hal } from '../hal/hal.js';
 import { routes } from '../hal/routes.js';
 import { NOTIFICATION_TYPES, type NotificationType, isNotificationType } from '../notifications/notification-types.js';
@@ -78,11 +78,23 @@ export class AdminController {
     @Body({ schema: writeDiarySchema }) body: WriteDiary,
   ) {
     assertAdmin(admin);
-    if (id === admin.id) throw new BadRequestException('자기 자신에게는 보낼 수 없어요');
-    const user = await this.users.findById(id);
-    if (!user) throw new NotFoundException('사용자를 찾을 수 없어요');
-    const exchange = await this.exchanges.ensureBetween(admin.id, user.id);
+    const exchange = await this.exchangeWith(admin, id);
     return diaryResource(await this.diaries.write(admin.id, exchange.id, body.body), this.clock.today());
+  }
+
+  /**
+   * 오늘 5초 영상 자리를 바로 만든다 (앱의 record 와 같다) — 교환이 없으면 만든다.
+   * 바이트는 응답의 upload 링크로 올린다. 일기와 따로라 일기 없이 영상만 보낼 수 있다.
+   */
+  @Post('users/:id/videos')
+  async sendVideo(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', { schema: uuidParam }) id: string,
+    @Body({ schema: recordVideoSchema }) body: RecordVideo,
+  ) {
+    assertAdmin(admin);
+    const exchange = await this.exchangeWith(admin, id);
+    return videoResource(await this.diaries.record(admin.id, exchange.id, this.clock.today(), body));
   }
 
   @Get('notifications')
@@ -121,17 +133,28 @@ export class AdminController {
     return notificationTypeResource(type, false);
   }
 
-  /** 오늘 아직 안 보냈고 자기 자신이 아니면 send-diary */
+  /** 받는 사람과의 교환. 자기 자신이면 400, 없는 사용자면 404, 교환이 없으면 만든다 */
+  private async exchangeWith(admin: AuthUser, id: string) {
+    if (id === admin.id) throw new BadRequestException('자기 자신에게는 보낼 수 없어요');
+    const user = await this.users.findById(id);
+    if (!user) throw new NotFoundException('사용자를 찾을 수 없어요');
+    return this.exchanges.ensureBetween(admin.id, user.id);
+  }
+
+  /** 자기 자신이 아니면: 오늘 일기를 아직 안 보냈으면 send-diary, 오늘 영상을 아직 안 보냈으면 send-video */
   private async userResource(admin: AuthUser, user: AuthUser) {
     const exchange = user.id === admin.id ? null : await this.exchanges.findBetween(admin.id, user.id);
-    const sentToday = exchange
-      ? (await this.exchanges.day(exchange.id, this.clock.today())).diaries.some((d) => d.diary.authorId === admin.id)
-      : false;
+    const today = exchange ? await this.exchanges.day(exchange.id, this.clock.today()) : null;
+    const sentToday = !!today?.diaries.some((d) => d.diary.authorId === admin.id);
+    const videoToday = !!today?.videos.some((v) => v.authorId === admin.id);
     return hal({ id: user.id, email: user.email, name: user.name, role: user.role, createdAt: user.createdAt })
       .link('self', routes.adminUser(user.id), user.email ? `${user.name} (${user.email})` : user.name)
       .when(!!exchange, (r) => r.link('exchange', routes.exchange(exchange!.id), '이 사용자와의 교환'))
       .when(user.id !== admin.id && !sentToday, (r) =>
         r.action('send-diary', 'POST', routes.adminUserDiaries(user.id), '초대 없이 바로 오늘 일기 보내기'),
+      )
+      .when(user.id !== admin.id && !videoToday, (r) =>
+        r.action('send-video', 'POST', routes.adminUserVideos(user.id), '초대 없이 바로 오늘 5초 영상 보내기'),
       );
   }
 }

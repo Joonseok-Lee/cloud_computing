@@ -37,6 +37,8 @@ export class FakeKakao extends KakaoClient {
 export const AUTH_IP_LIMIT = 30;
 /** 테스트에서는 영상 한도를 작게: 413 을 쉽게 본다 */
 export const VIDEO_LIMIT = 1024;
+/** 관리자 웹이 붙이는 고정 토큰 (ADMIN_TOKEN, 32자 이상) */
+export const ADMIN_TOKEN = 'test-admin-token-that-is-at-least-32-bytes!';
 
 export interface TestApp {
   app: INestApplication;
@@ -56,6 +58,7 @@ export async function createTestApp(): Promise<TestApp> {
   process.env.AUTH_IP_LIMIT = String(AUTH_IP_LIMIT);
   process.env.VIDEO_MAX_BYTES = String(VIDEO_LIMIT);
   process.env.APP_TIMEZONE = 'Asia/Seoul';
+  process.env.ADMIN_TOKEN = ADMIN_TOKEN;
 
   // 서울 2026-11-28 12:00
   const clock = new FakeClock(new Date('2026-11-28T03:00:00Z'));
@@ -120,15 +123,32 @@ interface FollowOptions {
  */
 let clientCount = 0;
 
+/** 관리자 API 는 내부 채널 전용이라 공개 명세(api-spec)에 없다 */
+const INTERNAL_ONLY = /^\/api\/admin(\/|$)/;
+
 export class Client {
   token: string | null = null;
   /** 모든 요청에 붙는 헤더 (내부 채널 등). 클라이언트마다 다른 IP 로 보인다 (로그인 IP 제한을 서로 나누지 않게) */
   headers: Record<string, string> = { 'x-forwarded-for': `10.0.${Math.floor(++clientCount / 250)}.${clientCount % 250}` };
+  /** 관리자 토큰으로 부른다. 관리자가 받는 응답(role admin 인 me 등)은 공개 명세 밖이라 명세로 검사하지 않는다 */
+  private admin = false;
 
   constructor(private readonly app: INestApplication) {}
 
   private server() {
     return this.app.getHttpServer();
+  }
+
+  private checkSpec(method: string, href: string, status: number, body: unknown): string[] {
+    if (this.admin || INTERNAL_ONLY.test(new URL(href, 'http://x').pathname)) return [];
+    return specErrors(method, href, status, body);
+  }
+
+  /** 관리자는 카카오로 로그인하지 않는다: 관리자 웹처럼 ADMIN_TOKEN 을 들고 있는다 */
+  asAdmin(): this {
+    this.token = ADMIN_TOKEN;
+    this.admin = true;
+    return this;
   }
 
   async root(): Promise<Resource> {
@@ -141,7 +161,7 @@ export class Client {
     for (const [k, v] of Object.entries(this.headers)) req.set(k, v);
     const res = await req;
     expect(res.status, JSON.stringify(res.body)).toBe(status);
-    expect(specErrors('get', href, res.status, res.body), '명세와 다른 응답').toEqual([]);
+    expect(this.checkSpec('get', href, res.status, res.body), '명세와 다른 응답').toEqual([]);
     return res.body as Resource;
   }
 
@@ -166,7 +186,7 @@ export class Client {
     const res = await req;
     const expected = options.status ?? (method === 'post' ? 201 : method === 'delete' ? 204 : 200);
     expect(res.status, `${method.toUpperCase()} ${href} → ${JSON.stringify(res.body)}`).toBe(expected);
-    expect(specErrors(method, href, res.status, res.body), '명세와 다른 응답').toEqual([]);
+    expect(this.checkSpec(method, href, res.status, res.body), '명세와 다른 응답').toEqual([]);
     return res;
   }
 
@@ -184,7 +204,7 @@ export class Client {
     for (const [k, v] of Object.entries(this.headers)) req.set(k, v);
     if (range) req.set('range', range);
     const res = await req;
-    expect(specErrors('get', href, res.status, null).filter((e) => e.startsWith('명세에 없는')), '명세에 없는 응답').toEqual([]);
+    expect(this.checkSpec('get', href, res.status, null).filter((e) => e.startsWith('명세에 없는')), '명세에 없는 응답').toEqual([]);
     return res;
   }
 
