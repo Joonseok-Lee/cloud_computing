@@ -7,6 +7,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { embeddedOne, hasLink } from '../api/hal';
 import { useResource, useSession } from '../api/session';
 import { Button } from '../components/Button';
@@ -33,6 +34,7 @@ export function DiaryScreen({
 }: ScreenProps<{ href: string; partnerName: string }>) {
   const { href, partnerName } = route.params;
   const { client } = useSession();
+  const insets = useSafeAreaInsets();
   const day = useResource(() => client.get<Day>(href), [client, href]);
   const [clips, setClips] = useState<Clip[] | null>(null);
 
@@ -137,7 +139,14 @@ export function DiaryScreen({
             </BottomAction>
           </View>
           {(visible: boolean) => (
-            <View style={styles.page}>
+            // 아래 칸이 홈 인디케이터·화면 모서리 곡률에 잘리지 않게 아래 안전 영역 위에서 끝낸다 (첫 장의 아래 버튼 줄과 같은 여백)
+            <View
+              testID="clip-page"
+              style={[
+                styles.page,
+                { paddingBottom: Math.max(insets.bottom, space[4]) },
+              ]}
+            >
               {shownClips ? (
                 <ClipPair clips={shownClips} visible={visible} />
               ) : null}

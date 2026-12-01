@@ -253,6 +253,14 @@ describe('일기 상세', () => {
     }
   });
 
+  it('영상 장은 홈 인디케이터(아래 안전 영역) 위에서 끝난다 — 아래 칸이 화면 밖으로 넘어가지 않는다', async () => {
+    await open(dayBoth).r;
+    // 하네스의 아래 안전 영역은 34
+    expect(
+      await screen.findByTestId('clip-page', { includeHiddenElements: true }),
+    ).toHaveStyle({ paddingBottom: 34 });
+  });
+
   it('한 번 밀면 한 번만: 영상 장에 있는 동안은 화면 뒤로가기 제스처를 끄고, 첫 장으로 오면 다시 켠다', async () => {
     const { navigation, r } = open(dayBoth);
     await r;
