@@ -3,6 +3,7 @@
 // 보내기·켜고 끄기처럼 상태가 바뀌는 곳만 그 예시를 바탕으로 고쳐서 돌려준다.
 // 이 파일은 '서버 역할' 이라 주소를 안다. 화면 코드는 여전히 링크만 따라간다.
 import type { HalRequest, HalResponse, Resource, Transport } from '../hal/client'
+import { VIDEO_MAX_MS, VIDEO_TYPES } from '../video/duration'
 
 // 사용자 API 예시는 공개 명세(server/api-spec/examples), 관리자 API 예시는 공개 명세에 없어 여기(./examples) 둔다.
 const files = {
@@ -34,6 +35,7 @@ export const MOCK_ADMIN_TOKEN = 'mock-admin-token-0123456789abcdef0123'
 export const MOCK_USER_TOKEN = 'mock-user-jwt'
 
 const sentDiaryExample = example('admin.send-diary')
+const sentVideoExample = example('admin.send-video')
 const sentTodayExample = example('admin.user.sent-today')
 const exchangeTemplate = example('exchange.write-available')
 const idOf = (href: string | undefined) => href?.split('/').pop() ?? ''
@@ -41,9 +43,10 @@ const idOf = (href: string | undefined) => href?.split('/').pop() ?? ''
 const TODAY = sentDiaryExample.date as string
 const TEMPLATE_EXCHANGE_ID = exchangeTemplate.id as string
 const TEMPLATE_DATE = (exchangeTemplate.today as { date: string }).date
-// admin.user.sent-today.json · admin.send-diary.json 이 가리키는 교환 (운영자 ↔ 그 사용자)
+// admin.user.sent-today.json · admin.send-diary.json · admin.send-video.json 이 가리키는 교환 (운영자 ↔ 그 사용자)
 const SENT_EXCHANGE_ID = idOf(sentTodayExample._links.exchange?.href)
 const SENT_USER_ID = sentTodayExample.id as string
+const SENT_VIDEO_ID = sentVideoExample.id as string
 
 function rewrite<T>(value: T, pairs: [string, string][]): T {
   let text = JSON.stringify(value)
@@ -69,6 +72,7 @@ export function createMockTransport(): Transport {
     [MOCK_USER_TOKEN, plainUser],
   ])
   const sent = new Map<string, Resource>() // userId → 관리자가 오늘 보낸 일기
+  const videos = new Map<string, Resource>() // userId → 관리자가 오늘 보낸 영상 (일기와 따로)
   const enabled = new Map<string, boolean>()
   for (const n of notificationTemplates()) {
     enabled.set(n.type as string, n.enabled as boolean)
@@ -76,16 +80,23 @@ export function createMockTransport(): Transport {
 
   const exchangeIdOf = (userId: string) =>
     userId === SENT_USER_ID ? SENT_EXCHANGE_ID : `mock-exchange-${userId}`
+  // 일기든 영상이든 보내면 교환이 생긴다
+  const hasExchange = (userId: string) => sent.has(userId) || videos.has(userId)
 
+  /** 서버처럼: 오늘 일기를 안 보냈으면 send-diary, 오늘 영상을 안 보냈으면 send-video */
   function userResource(base: Resource): Resource {
     const user = structuredClone(base)
-    if (sent.has(user.id as string)) {
-            user._links = {
-        self: user._links.self,
+    const id = user.id as string
+    if (hasExchange(id)) {
+      const { self, 'send-diary': sendDiary, 'send-video': sendVideo } = user._links
+      user._links = {
+        self,
         exchange: {
           title: sentTodayExample._links.exchange?.title,
-          href: `/api/exchanges/${exchangeIdOf(user.id as string)}`,
+          href: `/api/exchanges/${exchangeIdOf(id)}`,
         },
+        ...(sent.has(id) ? {} : { 'send-diary': sendDiary }),
+        ...(videos.has(id) ? {} : { 'send-video': sendVideo }),
       }
     }
     return user
@@ -97,7 +108,7 @@ export function createMockTransport(): Transport {
 
   function exchangeFor(userId: string): Resource {
     const user = findUser(userId)!
-    const diary = sent.get(userId)!
+    const diary = sent.get(userId)
     const exchange = rewrite(example('exchange.write-available'), [
       [TEMPLATE_EXCHANGE_ID, exchangeIdOf(userId)],
       [TEMPLATE_DATE, TODAY],
@@ -105,25 +116,86 @@ export function createMockTransport(): Transport {
     return {
       ...exchange,
       partner: { id: user.id, name: user.name },
-      lastDiaryAt: diary.createdAt,
-      today: { date: TODAY, mineSent: true, partnerSent: false },
+      lastDiaryAt: diary?.createdAt ?? null,
+      today: { date: TODAY, mineSent: !!diary, partnerSent: false },
       _links: { ...exchange._links, self: { ...exchange._links.self!, title: `${user.name}님과의 일기 교환` } },
     }
   }
 
+  /** 그 날: 보낸 일기는 my-diary, 보낸 영상은 my-video (서로 따로) */
   function dayFor(userId: string): Resource {
     const user = findUser(userId)!
-    const diary = sent.get(userId)!
+    const diary = sent.get(userId)
+    const video = videos.get(userId)
     const day = rewrite(example('day.partner-not-sent'), [
       [TEMPLATE_EXCHANGE_ID, exchangeIdOf(userId)],
       [TEMPLATE_DATE, TODAY],
     ])
+    const links = Object.fromEntries(
+      Object.entries(day._links).filter(([rel]) => rel !== 'my-diary' && rel !== 'my-video'),
+    )
     return {
       ...day,
       partner: { id: user.id, name: user.name },
-      _links: { ...day._links, 'my-diary': { href: diary._links.self!.href, title: '내 일기' } },
-      _embedded: { 'my-diary': diary },
+      mineSent: !!diary,
+      _links: {
+        ...links,
+        ...(diary ? { 'my-diary': { href: diary._links.self!.href, title: '내 일기' } } : {}),
+        ...(video ? { 'my-video': { href: video._links.self!.href, title: '내 영상' } } : {}),
+      },
+      _embedded: {
+        ...(diary ? { 'my-diary': diary } : {}),
+        ...(video ? { 'my-video': video } : {}),
+      },
     }
+  }
+
+  /** 오늘 영상 자리 (send-video). 바이트는 upload 링크로 따로 받는다 */
+  function recordVideo(userId: string, body: Record<string, unknown>): HalResponse {
+    if (videos.has(userId)) return fail(409, '그 날 내 영상은 이미 있어요', 'Conflict')
+    const { durationMs, recordedAt, contentType } = body
+    if (typeof durationMs !== 'number' || !Number.isInteger(durationMs) || durationMs <= 0 || durationMs > VIDEO_MAX_MS) {
+      return fail(400, ['durationMs: 영상은 5초까지예요'], 'Bad Request')
+    }
+    if (typeof contentType !== 'string' || !VIDEO_TYPES.includes(contentType)) {
+      return fail(400, ['contentType: mp4 · mov · webm 영상만 받아요'], 'Bad Request')
+    }
+    const video = rewrite(sentVideoExample, [
+      [SENT_EXCHANGE_ID, exchangeIdOf(userId)],
+      [SENT_VIDEO_ID, `mock-video-${userId}`],
+    ])
+    video.durationMs = durationMs
+    video.recordedAt = typeof recordedAt === 'string' ? recordedAt : video.recordedAt
+    video.contentType = contentType
+    video._links.upload = { ...video._links.upload!, type: contentType }
+    videos.set(userId, video)
+    return ok(video, 201)
+  }
+
+  /** 영상 바이트 (upload). Content-Type 은 send-video 때 밝힌 형식과 같아야 한다 */
+  function uploadVideo(videoId: string, req: HalRequest): HalResponse {
+    const entry = [...videos.entries()].find(([, v]) => v.id === videoId)
+    if (!entry) return fail(404, '영상을 찾을 수 없어요', 'Not Found')
+    const [userId, video] = entry
+    if (video.status !== 'awaiting_upload') return fail(409, '이미 올렸거나 올리는 중인 영상이에요', 'Conflict')
+    const type = String(video.contentType)
+    if (req.headers['Content-Type'] !== type) {
+      return fail(415, `Content-Type 은 ${type} 이어야 해요`, 'Unsupported Media Type')
+    }
+    const self = video._links.self!
+    const ready: Resource = {
+      ...video,
+      status: 'ready',
+      size: req.file?.size ?? 0,
+      _links: {
+        self,
+        day: video._links.day,
+        content: { href: `${self.href}/content`, title: '영상 재생', type },
+        remove: video._links.remove,
+      },
+    }
+    videos.set(userId, ready)
+    return ok(ready)
   }
 
   function notificationResource(base: Resource): Resource {
@@ -177,12 +249,16 @@ export function createMockTransport(): Transport {
       return ok({ ...usersExample, _embedded: { users: exampleUsers.map(userResource) } })
     }
 
-    const userMatch = path.match(/^\/api\/admin\/users\/([^/]+)(\/diaries)?$/)
+    const userMatch = path.match(/^\/api\/admin\/users\/([^/]+)(\/diaries|\/videos)?$/)
     if (userMatch) {
       const base = findUser(userMatch[1])
       if (!base) return fail(404, '없는 사용자예요', 'Not Found')
       if (req.method === 'GET' && !userMatch[2]) return ok(userResource(base))
-      if (req.method === 'POST' && userMatch[2]) {
+      if (req.method === 'POST' && userMatch[2] === '/videos') {
+        if (base.id === who.id) return fail(400, '자기 자신에게는 보낼 수 없어요', 'Bad Request')
+        return recordVideo(base.id as string, body)
+      }
+      if (req.method === 'POST' && userMatch[2] === '/diaries') {
         if (base.id === who.id) return fail(404, '없는 사용자예요', 'Not Found')
         if (sent.has(base.id as string)) return fail(409, '오늘은 이미 보냈어요', 'Conflict')
         const text = typeof body.body === 'string' ? body.body : ''
@@ -199,9 +275,14 @@ export function createMockTransport(): Transport {
       }
     }
 
+    const contentMatch = path.match(/^\/api\/videos\/([^/]+)\/content$/)
+    if (req.method === 'PUT' && contentMatch) return uploadVideo(contentMatch[1], req)
+
     const exchangeMatch = path.match(/^\/api\/exchanges\/([^/]+)(\/days\/([^/]+))?$/)
     if (req.method === 'GET' && exchangeMatch) {
-      const userId = [...sent.keys()].find((id) => exchangeIdOf(id) === exchangeMatch[1])
+      const userId = exampleUsers
+        .map((u) => u.id as string)
+        .find((id) => hasExchange(id) && exchangeIdOf(id) === exchangeMatch[1])
       if (!userId) return fail(404, '없는 교환이에요', 'Not Found')
       if (!exchangeMatch[2]) return ok(exchangeFor(userId))
       if (exchangeMatch[3] === TODAY) return ok(dayFor(userId))

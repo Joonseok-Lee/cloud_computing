@@ -1,0 +1,32 @@
+{
+  "id": "3403789a-8a2c-4536-b3e3-3a9568c43707",
+  "date": "2026-11-28",
+  "isMine": true,
+  "status": "awaiting_upload",
+  "durationMs": 4200,
+  "recordedAt": "2026-11-28T05:20:00.000Z",
+  "time": "14:20",
+  "contentType": "video/mp4",
+  "size": null,
+  "_links": {
+    "self": {
+      "href": "/api/videos/3403789a-8a2c-4536-b3e3-3a9568c43707",
+      "title": "영상"
+    },
+    "day": {
+      "href": "/api/exchanges/5817145d-46b2-467d-afb5-54cf167d73a9/days/2026-11-28",
+      "title": "그 날 두 사람의 일기·영상"
+    },
+    "upload": {
+      "href": "/api/videos/3403789a-8a2c-4536-b3e3-3a9568c43707/content",
+      "method": "PUT",
+      "title": "영상 바이트 올리기 (본문 = 파일 그대로)",
+      "type": "video/mp4"
+    },
+    "remove": {
+      "href": "/api/videos/3403789a-8a2c-4536-b3e3-3a9568c43707",
+      "method": "DELETE",
+      "title": "영상 지우기"
+    }
+  }
+}

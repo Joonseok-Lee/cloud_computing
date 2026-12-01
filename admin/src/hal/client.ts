@@ -20,6 +20,8 @@ export interface HalRequest {
   href: string
   headers: Record<string, string>
   body?: string
+  /** JSON 대신 바이트 그대로 보내는 본문 (영상 upload) */
+  file?: Blob
 }
 
 export interface HalResponse {
@@ -101,6 +103,8 @@ function isSameOrigin(href: string): boolean {
 
 export interface FollowOptions {
   body?: unknown
+  /** 본문 대신 파일 바이트 그대로 (multipart 아님). Content-Type 은 링크의 type, 없으면 파일의 type */
+  file?: Blob
   params?: Record<string, string | number | undefined>
 }
 
@@ -118,11 +122,14 @@ export function createHalClient({ transport, tokens, onUnauthorized }: HalClient
     // 토큰은 같은 출처에만 붙인다 (다른 출처를 가리키는 링크로 새지 않게)
     if (token && isSameOrigin(href)) headers.Authorization = `Bearer ${token}`
     let body: string | undefined
-    if (options.body !== undefined) {
+    const { file } = options
+    if (file) {
+      headers['Content-Type'] = target.type ?? file.type
+    } else if (options.body !== undefined) {
       headers['Content-Type'] = 'application/json'
       body = JSON.stringify(options.body)
     }
-    const res = await transport({ method: target.method ?? 'GET', href, headers, body })
+    const res = await transport({ method: target.method ?? 'GET', href, headers, body, ...(file ? { file } : {}) })
 
     if (res.status === 401) {
       tokens.set(null)
@@ -194,8 +201,8 @@ export function localTokenStore(key = 'diary.admin.token'): TokenStore {
 }
 
 /** 실제 서버. 개발 중에는 vite 가 /api 를 localhost:3000 으로 넘기고, 배포에서는 Caddy 가 넘긴다. */
-export const fetchTransport: Transport = async ({ method, href, headers, body }) => {
-  const res = await fetch(href, { method, headers, body })
+export const fetchTransport: Transport = async ({ method, href, headers, body, file }) => {
+  const res = await fetch(href, { method, headers, body: file ?? body })
   const text = await res.text()
   let parsed: unknown = null
   if (text) {

@@ -64,6 +64,25 @@ describe('createHalClient', () => {
     expect(JSON.parse(calls[0].body ?? '')).toEqual({ email: 'a@b.c', password: 'pw' })
   })
 
+  it('file 은 바이트 그대로 보내고, Content-Type 은 링크의 type 이다 (영상 upload)', async () => {
+    const video: Resource = {
+      _links: { upload: { href: '/api/videos/v1/content', method: 'PUT', type: 'video/mp4' } },
+    }
+    const { transport, calls } = fakeTransport({
+      'PUT /api/videos/v1/content': { status: 200, body: { status: 'ready', _links: {} } },
+    })
+    const client = createHalClient({ transport, tokens: memoryTokenStore('abc') })
+    const file = new File(['clip'], 'clip.mp4', { type: 'video/mp4' })
+
+    await client.follow(video, 'upload', { file })
+
+    expect(calls[0].method).toBe('PUT')
+    expect(calls[0].file).toBe(file)
+    expect(calls[0].body).toBeUndefined()
+    expect(calls[0].headers['Content-Type']).toBe('video/mp4')
+    expect(calls[0].headers.Authorization).toBe('Bearer abc')
+  })
+
   it('토큰이 있으면 Bearer 로 붙인다', async () => {
     const { transport, calls } = fakeTransport({ 'GET /api': { status: 200, body: root } })
     const tokens = memoryTokenStore('abc')
