@@ -100,9 +100,32 @@ describe('목 어댑터 (server/api-spec/examples)', () => {
     const again = await c.follow(bomi, 'send-video', { body: clip }).catch((e: unknown) => e)
     expect((again as HalError).status).toBe(409)
 
+    expect(hasLink(after, 'today-video')).toBe(false)
+    expect(embeddedOne(after, 'today-video')).toBeUndefined()
+
     const day = await c.follow(await c.follow(after, 'exchange'), 'today')
     expect(embeddedOne(day, 'my-video')?.status).toBe('ready')
     expect(embeddedOne(day, 'my-diary')).toBeUndefined()
+  })
+
+  it('send-video 만 하고 못 올렸으면 today-video 로 그 자리가 남고, remove 하면 send-video 가 다시 생긴다', async () => {
+    const { c, admin } = await adminRoot()
+    const bomi = embedded(await c.follow(admin, 'users'), 'users')[1]
+    const video = await c.follow(bomi, 'send-video', { body: clip })
+
+    let after = await c.follow(bomi, 'self')
+    expect(hasLink(after, 'send-video')).toBe(false)
+    expect(link(after, 'today-video')?.href).toBe(video._links.self?.href)
+    const slot = embeddedOne(after, 'today-video')!
+    expect(slot).toMatchObject({ status: 'awaiting_upload', durationMs: 4000, contentType: 'video/mp4' })
+    expect(hasLink(slot, 'upload')).toBe(true)
+    expect((await c.follow(slot, 'self')).status).toBe('awaiting_upload')
+
+    await c.follow(slot, 'remove')
+    after = await c.follow(bomi, 'self')
+    expect(embeddedOne(after, 'today-video')).toBeUndefined()
+    expect(hasLink(after, 'send-video')).toBe(true)
+    expect(hasLink(after, 'exchange')).toBe(true)
   })
 
   it('일기를 보내도 send-video 는 남는다 — 영상은 일기와 따로', async () => {

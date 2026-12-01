@@ -80,15 +80,21 @@ export function createMockTransport(): Transport {
 
   const exchangeIdOf = (userId: string) =>
     userId === SENT_USER_ID ? SENT_EXCHANGE_ID : `mock-exchange-${userId}`
-  // 일기든 영상이든 보내면 교환이 생긴다
-  const hasExchange = (userId: string) => sent.has(userId) || videos.has(userId)
+  // 일기든 영상이든 보내면 교환이 생긴다 (영상을 지워도 교환은 남는다)
+  const exchanged = new Set<string>()
+  const hasExchange = (userId: string) => exchanged.has(userId)
 
-  /** 서버처럼: 오늘 일기를 안 보냈으면 send-diary, 오늘 영상을 안 보냈으면 send-video */
+  /**
+   * 서버처럼: 오늘 일기를 안 보냈으면 send-diary, 오늘 영상을 안 보냈으면 send-video,
+   * 영상 자리만 만들고 못 올렸으면 today-video 로 그 자리를 준다.
+   */
   function userResource(base: Resource): Resource {
     const user = structuredClone(base)
     const id = user.id as string
     if (hasExchange(id)) {
       const { self, 'send-diary': sendDiary, 'send-video': sendVideo } = user._links
+      const video = videos.get(id)
+      const unfinished = video?.status === 'awaiting_upload' ? video : undefined
       user._links = {
         self,
         exchange: {
@@ -96,8 +102,12 @@ export function createMockTransport(): Transport {
           href: `/api/exchanges/${exchangeIdOf(id)}`,
         },
         ...(sent.has(id) ? {} : { 'send-diary': sendDiary }),
-        ...(videos.has(id) ? {} : { 'send-video': sendVideo }),
+        ...(video ? {} : { 'send-video': sendVideo }),
+        ...(unfinished
+          ? { 'today-video': { href: unfinished._links.self!.href, title: '오늘 보내다 만 영상 (upload 로 이어 올리기)' } }
+          : {}),
       }
+      if (unfinished) user._embedded = { 'today-video': unfinished }
     }
     return user
   }
@@ -169,12 +179,17 @@ export function createMockTransport(): Transport {
     video.contentType = contentType
     video._links.upload = { ...video._links.upload!, type: contentType }
     videos.set(userId, video)
+    exchanged.add(userId)
     return ok(video, 201)
+  }
+
+  function videoEntry(videoId: string) {
+    return [...videos.entries()].find(([, v]) => v.id === videoId)
   }
 
   /** 영상 바이트 (upload). Content-Type 은 send-video 때 밝힌 형식과 같아야 한다 */
   function uploadVideo(videoId: string, req: HalRequest): HalResponse {
-    const entry = [...videos.entries()].find(([, v]) => v.id === videoId)
+    const entry = videoEntry(videoId)
     if (!entry) return fail(404, '영상을 찾을 수 없어요', 'Not Found')
     const [userId, video] = entry
     if (video.status !== 'awaiting_upload') return fail(409, '이미 올렸거나 올리는 중인 영상이에요', 'Conflict')
@@ -271,12 +286,24 @@ export function createMockTransport(): Transport {
         diary.body = text
         diary.lines = lines
         sent.set(base.id as string, diary)
+        exchanged.add(base.id as string)
         return ok(diary, 201)
       }
     }
 
     const contentMatch = path.match(/^\/api\/videos\/([^/]+)\/content$/)
     if (req.method === 'PUT' && contentMatch) return uploadVideo(contentMatch[1], req)
+
+    const videoMatch = path.match(/^\/api\/videos\/([^/]+)$/)
+    if (videoMatch) {
+      const entry = videoEntry(videoMatch[1])
+      if (!entry) return fail(404, '영상을 찾을 수 없어요', 'Not Found')
+      if (req.method === 'GET') return ok(entry[1])
+      if (req.method === 'DELETE') {
+        videos.delete(entry[0])
+        return ok(null, 204)
+      }
+    }
 
     const exchangeMatch = path.match(/^\/api\/exchanges\/([^/]+)(\/days\/([^/]+))?$/)
     if (req.method === 'GET' && exchangeMatch) {

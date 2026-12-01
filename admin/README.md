@@ -21,7 +21,7 @@ npm run lint && npm test && npm run build
 | 사용자 | `admin` → `users` (`prev`·`next` 로 쪽 넘김) | AdminUsers |
 | 사용자 상세 | 사용자 `self` → `exchange` → `today` → `_embedded.mine` | AdminUserDetail |
 | 사용자 상세 (교환 없음) | `exchange` 링크가 없을 때 | AdminUserDetailEmpty |
-| 일기 바로 보내기 | 사용자 `send-diary` (POST `{ body }`) · `send-video` (POST `{ durationMs, recordedAt, contentType }` → 받은 영상의 `upload` 로 파일 바이트 PUT). 둘 중 하나만 있어도 받는 사람이다. 고른 영상은 브라우저에서 길이를 읽어 5초를 넘으면 막는다 (`src/video/duration.ts`) | AdminSend |
+| 일기 바로 보내기 | 사용자 `send-diary` (POST `{ body }`) · `send-video` (POST `{ durationMs, recordedAt, contentType }` → 받은 영상의 `upload` 로 파일 바이트 PUT). 올리다 만 영상은 사용자의 `today-video` 로 이어 올리고, 다른 파일이면 `remove` 뒤 `send-video` 를 다시 받는다. 셋 중 하나만 있어도 받는 사람이다. 고른 영상은 30MB · 5초를 넘으면 막는다 (길이는 mp4 · mov 상자에서 바로, 그 밖은 `<video>` 로 — `src/video/duration.ts`) | AdminSend |
 | 보낼 알림 고르기 | `admin` → `notifications` → 각 종류의 `enable` · `disable` | — |
 
 ## 구조
